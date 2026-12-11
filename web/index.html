@@ -11,7 +11,47 @@
   <script src="./vendor/supabase.min.js"></script>
   <script src="./config.js"></script>
   <script src="./supabase-adapter.js"></script>
-  <script src="./vendor/lucide.min.js"></script>
+  <script>
+    // 仅内置本应用用到的 17 个 SVG 图标（替代 348KB 的完整 lucide.min.js）
+    window.lucide = {
+      _i: {
+        'align-left': '<path d="M15 12H3"/><path d="M17 18H3"/><path d="M21 6H3"/>',
+        'calendar': '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>',
+        'check': '<path d="M20 6 9 17l-5-5"/>',
+        'check-circle-2': '<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+        'chevron-left': '<path d="m15 18-6-6 6-6"/>',
+        'chevron-right': '<path d="m9 18 6-6-6-6"/>',
+        'hourglass': '<path d="M5 22h14"/><path d="M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/>',
+        'lock': '<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+        'log-out': '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/>',
+        'notebook-pen': '<path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"/><path d="M2 6h4"/><path d="M2 10h4"/><path d="M2 14h4"/><path d="M2 18h4"/><path d="M21.378 5.626a1 1 0 1 0-3.004-3.004l-5.01 5.012a2 2 0 0 0-.506.854l-.837 2.87a.5.5 0 0 0 .62.62l2.87-.837a2 2 0 0 0 .854-.506z"/>',
+        'paperclip': '<path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>',
+        'plus': '<path d="M5 12h14"/><path d="M12 5v14"/>',
+        'send': '<path d="M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z"/><path d="m21.854 2.147-10.94 10.939"/>',
+        'star': '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+        'user-circle': '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="10" r="3"/><path d="M7 20.662V19a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v1.662"/>',
+        'users': '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+        'x': '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>'
+      },
+      createIcons(opts) {
+        const roots = (opts && opts.nodes) ? opts.nodes : [document];
+        roots.forEach(root => {
+          if (!root || !root.querySelectorAll) return;
+          root.querySelectorAll('i[data-lucide]').forEach(el => {
+            const p = this._i[el.getAttribute('data-lucide')];
+            if (!p) return;
+            const cls = el.getAttribute('class') || '';
+            const span = document.createElement('span');
+            span.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="${cls}">${p}</svg>`;
+            el.replaceWith(span.firstChild);
+          });
+        });
+      }
+    };
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(() => {}));
+    }
+  </script>
   <style>
     body {
       font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
@@ -287,8 +327,25 @@
       handovers: []
     };
 
-    // 数据统一保存在 Supabase，本地不再持久化
+    // 本地快照缓存：实现再次打开「秒进」，后台再静默同步最新数据
+    const WS_CACHE_KEY = 'handover_ws_cache_v1';
     function save() {}
+    function readWsCache() {
+      try { return JSON.parse(localStorage.getItem(WS_CACHE_KEY) || 'null'); } catch (e) { return null; }
+    }
+    function writeWsCache() {
+      try {
+        localStorage.setItem(WS_CACHE_KEY, JSON.stringify({
+          currentUserId: state.currentUserId,
+          team: state.team,
+          members: state.members,
+          handovers: state.handovers
+        }));
+      } catch (e) {}
+    }
+    function clearWsCache() {
+      try { localStorage.removeItem(WS_CACHE_KEY); } catch (e) {}
+    }
 
     function errMsg(e) {
       const m = (e && (e.message || e.error_description)) || String(e);
@@ -314,6 +371,7 @@
     async function loadWorkspace() {
       const user = await api.getUser();
       if (!user) {
+        clearWsCache();
         state.phase = 'auth';
         render();
         return;
@@ -356,6 +414,7 @@
       if (!unsubscribeRealtime) {
         unsubscribeRealtime = api.subscribeRealtime(ws.team.id, () => scheduleReload(400));
       }
+      writeWsCache();
       if (!wasApp) animCue.viewAnim = 'anim-view';
       else { animCue.viewAnim = ''; animCue.contentAnim = ''; }
       render();
@@ -373,8 +432,19 @@
         return;
       }
       api = window.createSupabaseService(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY, CFG.SYNTHETIC_EMAIL_DOMAIN);
+      const cached = readWsCache();
+      if (cached && cached.currentUserId && cached.team && Array.isArray(cached.members)) {
+        state.currentUserId = cached.currentUserId;
+        state.team = cached.team;
+        state.members = cached.members;
+        state.handovers = cached.handovers || [];
+        state.phase = 'app';
+        state.selectedOutgoingToId = me().partnerId || null;
+        render();
+      }
       api.onAuthChange((event) => {
         if (event === 'SIGNED_OUT') {
+          clearWsCache();
           if (unsubscribeRealtime) { unsubscribeRealtime(); unsubscribeRealtime = null; }
           state.phase = 'auth';
           state.members = [];
@@ -1423,6 +1493,11 @@
                 <input id="mx-pwd" type="text" placeholder="新密码（至少 6 位）" class="w-full text-sm px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:outline-none" />
                 <button id="mx-reset" class="cta-btn w-full text-sm font-semibold border border-rose-200 text-rose-600 py-2.5 rounded-full">重置密码</button>
               </div>
+              <div class="space-y-2 pt-2 border-t border-slate-100">
+                <div class="text-xs font-semibold text-slate-500">管理员权限转移</div>
+                <p class="text-[11px] text-slate-400">转让后 ${esc(m.name)} 将成为本组管理员，你将变为普通员工。</p>
+                <button id="mx-transfer" class="cta-btn w-full text-sm font-semibold bg-amber-50 border border-amber-300 text-amber-800 py-2.5 rounded-full">转让管理员给 ${esc(m.name)}</button>
+              </div>
             ` : ''}
           </div>
         `);
@@ -1447,6 +1522,17 @@
             if (pwd.length < 6) { toast('新密码至少 6 位'); return; }
             const ok = await run(async () => { await api.adminResetPassword(state.team.id, m.id, pwd); return true; }, `已重置 ${m.name} 的密码`);
             if (ok) closeSheet();
+          });
+        }
+        const transferBtn = document.getElementById('mx-transfer');
+        if (transferBtn) {
+          transferBtn.addEventListener('click', async () => {
+            if (!window.confirm(`确定将管理员权限转让给「${m.name}」吗？转让后你将变为普通员工。`)) return;
+            transferBtn.disabled = true;
+            const ok = await run(async () => { await api.transferAdmin(state.team.id, m.id); return true; }, `已将管理员权限转让给 ${m.name}`);
+            if (!ok) { transferBtn.disabled = false; return; }
+            closeSheet();
+            await loadWorkspace();
           });
         }
       }

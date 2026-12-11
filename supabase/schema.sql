@@ -190,12 +190,42 @@ begin
        or new.extra_partner_ids is distinct from old.extra_partner_ids then
       raise exception '仅管理员可修改角色、状态或额外交接对象';
     end if;
-  elsif old.user_id = auth.uid() and (new.role <> 'admin' or new.status <> 'active') then
+  elsif old.user_id = auth.uid() and (new.role <> 'admin' or new.status <> 'active')
+        and current_setting('app.transferring_admin', true) is distinct from '1' then
     raise exception '管理员不能降级或停用自己';
   end if;
   return new;
 end;
 $$;
+
+-- 管理员权限原子转移：将指定在岗成员升为管理员，同时将自己降为普通成员
+create or replace function public.transfer_team_admin(p_team_id uuid, p_target_user_id uuid)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is null then
+    raise exception '未登录';
+  end if;
+  if p_target_user_id = auth.uid() then
+    raise exception '不能转让给自己';
+  end if;
+  if not public.is_team_admin(p_team_id) then
+    raise exception '仅管理员可执行权限转移';
+  end if;
+  if not exists (
+    select 1 from public.team_members
+    where team_id = p_team_id and user_id = p_target_user_id and status = 'active'
+  ) then
+    raise exception '目标成员不存在或未在岗';
+  end if;
+
+  perform set_config('app.transferring_admin', '1', true);
+  update public.team_members set role = 'admin'
+    where team_id = p_team_id and user_id = p_target_user_id;
+  update public.team_members set role = 'member'
+    where team_id = p_team_id and user_id = auth.uid();
+end;
+$$;
+grant execute on function public.transfer_team_admin(uuid, uuid) to authenticated;
 
 drop trigger if exists trg_guard_member_update on public.team_members;
 create trigger trg_guard_member_update before update on public.team_members

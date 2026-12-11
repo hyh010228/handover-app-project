@@ -250,6 +250,10 @@
         return invoke('admin-reset-password', { teamId, targetUserId, newPassword });
       },
 
+      async transferAdmin(teamId, targetUserId) {
+        must(await sb.rpc('transfer_team_admin', { p_team_id: teamId, p_target_user_id: targetUserId }));
+      },
+
       subscribeRealtime(teamId, onChange) {
         const ch = sb
           .channel(`team-${teamId}`)
