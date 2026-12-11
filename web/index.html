@@ -1,0 +1,1579 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>交接备忘</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="manifest" href="./manifest.json" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <script src="./config.js"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', sans-serif;
+      background-color: #F2F2F5;
+      color: #111827;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .app-shell {
+      max-width: 460px;
+      height: 100dvh;
+      background-color: #FFFFFF;
+    }
+    @media (min-width: 520px) {
+      body { padding: 20px 0; }
+      .app-shell {
+        height: calc(100vh - 40px);
+        border-radius: 34px;
+        box-shadow: 0 24px 64px -16px rgba(15, 23, 42, 0.14), 0 0 0 1px rgba(15, 23, 42, 0.06);
+        overflow: hidden;
+      }
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    textarea.auto-grow { overflow: hidden; resize: none; }
+
+    /* =====================================================================
+       Silky iOS-Style Transition & Micro-Animation System
+       ===================================================================== */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes slideInRight {
+      from { opacity: 0; transform: translateX(20px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes slideInLeft {
+      from { opacity: 0; transform: translateX(-20px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+    @keyframes editorIn {
+      from { opacity: 0; transform: translateY(100%); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes editorOut {
+      from { opacity: 1; transform: translateY(0); }
+      to { opacity: 0; transform: translateY(100%); }
+    }
+    @keyframes backdropIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes backdropOut {
+      from { opacity: 1; }
+      to { opacity: 0; }
+    }
+    @keyframes sheetIn {
+      from { transform: translateY(100%); }
+      to { transform: translateY(0); }
+    }
+    @keyframes sheetOut {
+      from { transform: translateY(0); }
+      to { transform: translateY(100%); }
+    }
+    @keyframes checkPop {
+      0% { transform: scale(0.7); }
+      55% { transform: scale(1.22); }
+      100% { transform: scale(1); }
+    }
+    @keyframes badgeFlip {
+      0% { transform: scale(0.4) rotate(-35deg); opacity: 0; }
+      65% { transform: scale(1.2) rotate(6deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+    @keyframes confirmPop {
+      0% { transform: scale(0.88); opacity: 0; }
+      60% { transform: scale(1.05); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes badgePulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.12); }
+    }
+    @keyframes fabGlow {
+      0%, 100% { box-shadow: 0 10px 26px -4px rgba(16, 185, 129, 0.42), 0 0 0 0 rgba(16, 185, 129, 0.28); }
+      50% { box-shadow: 0 12px 30px -4px rgba(16, 185, 129, 0.56), 0 0 0 8px rgba(16, 185, 129, 0); }
+    }
+    @keyframes tabBounce {
+      0% { transform: scale(1); }
+      45% { transform: scale(1.16) translateY(-1px); }
+      100% { transform: scale(1); }
+    }
+    @keyframes blockIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .anim-view { animation: fadeSlideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .anim-slide-right { animation: slideInRight 0.26s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .anim-slide-left { animation: slideInLeft 0.26s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .anim-editor-in { animation: editorIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .anim-editor-out { animation: editorOut 0.22s cubic-bezier(0.4, 0, 1, 1) both; }
+    .anim-backdrop-in { animation: backdropIn 0.2s ease-out both; }
+    .anim-backdrop-out { animation: backdropOut 0.18s ease-in both; }
+    .anim-sheet-in { animation: sheetIn 0.26s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .anim-sheet-out { animation: sheetOut 0.2s cubic-bezier(0.4, 0, 1, 1) both; }
+    .anim-check { animation: checkPop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    .anim-badge-flip { animation: badgeFlip 0.36s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+    .anim-confirm-pop { animation: confirmPop 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
+    .anim-badge { animation: badgePulse 2.4s ease-in-out infinite; }
+    .anim-tab-icon { animation: tabBounce 0.28s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    .anim-block-in { animation: blockIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) both; }
+
+    .fab-prominent {
+      animation: fabGlow 3s ease-in-out infinite;
+      transition: transform 0.22s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.18s ease;
+    }
+    .fab-prominent:hover { transform: translateY(-2px) scale(1.06); }
+    .fab-prominent:active { transform: scale(0.91); }
+
+    .stagger-item { animation: fadeSlideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .avatar-btn {
+      transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease;
+    }
+    .avatar-btn:active { transform: scale(0.92); }
+    .cta-btn {
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.2s ease, background-color 0.2s ease;
+    }
+    .cta-btn:active { transform: scale(0.96); }
+
+    /* Sliding Pill Segmented Control */
+    .seg-track { position: relative; display: inline-grid; grid-template-columns: 1fr 1fr; }
+    .seg-thumb {
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      left: 4px;
+      width: calc(50% - 4px);
+      border-radius: 9999px;
+      background: #FFFFFF;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1);
+      transition: transform 0.28s cubic-bezier(0.34, 1.32, 0.64, 1);
+      pointer-events: none;
+    }
+    .seg-track[data-active="outgoing"] .seg-thumb {
+      transform: translateX(100%);
+    }
+  </style>
+</head>
+<body class="flex justify-center antialiased">
+
+  <div class="app-shell w-full flex flex-col relative">
+    <!-- Main Dynamic View -->
+    <main id="app-main" class="flex-1 overflow-y-auto no-scrollbar pb-10"></main>
+
+    <!-- Bottom Navigation Bar: 2 Left + Prominent Large Center '+' + 2 Right -->
+    <nav id="bottom-bar" class="shrink-0 w-full bg-white/95 backdrop-blur-md border-t border-slate-100 px-3 pt-2 pb-4 z-30">
+      <div class="grid grid-cols-5 items-end">
+        <button data-tab="home" class="tab-btn flex flex-col items-center gap-1 py-1 text-[11px] font-medium transition relative">
+          <i data-lucide="notebook-pen" class="w-5 h-5"></i>
+          <span>交接</span>
+          <span id="dot-home-pending" class="hidden absolute top-0.5 right-4 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white"></span>
+        </button>
+        <button data-tab="calendar" class="tab-btn flex flex-col items-center gap-1 py-1 text-[11px] font-medium transition">
+          <i data-lucide="calendar" class="w-5 h-5"></i>
+          <span>日历</span>
+        </button>
+
+        <!-- Center Prominent Large '+' Button -->
+        <div class="flex justify-center">
+          <button id="fab-add" aria-label="记录交接信息" class="fab-prominent w-16 h-16 -mt-8 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white ring-4 ring-white flex items-center justify-center">
+            <i data-lucide="plus" class="w-8 h-8 stroke-[2.6]"></i>
+          </button>
+        </div>
+
+        <button data-tab="members" class="tab-btn flex flex-col items-center gap-1 py-1 text-[11px] font-medium transition relative">
+          <i data-lucide="users" class="w-5 h-5"></i>
+          <span>成员</span>
+          <span id="dot-approval" class="hidden absolute top-0.5 right-4 w-2 h-2 rounded-full bg-amber-500 ring-2 ring-white"></span>
+        </button>
+        <button data-tab="me" class="tab-btn flex flex-col items-center gap-1 py-1 text-[11px] font-medium transition">
+          <i data-lucide="user-circle" class="w-5 h-5"></i>
+          <span>我的</span>
+        </button>
+      </div>
+    </nav>
+
+    <!-- Full-Screen Apple Notes Style Mixed Editor Overlay -->
+    <div id="fullscreen-editor" class="hidden absolute inset-0 z-40 bg-white flex flex-col"></div>
+
+    <!-- Bottom Sheet Overlay -->
+    <div id="sheet-backdrop" class="hidden fixed inset-0 z-50 bg-slate-900/35 backdrop-blur-[1px] flex items-end justify-center">
+      <div id="sheet-panel" class="bg-white w-full max-w-[460px] rounded-t-3xl shadow-2xl max-h-[85vh] flex flex-col overflow-hidden"></div>
+    </div>
+
+    <!-- Minimal Top Toast -->
+    <div id="toast-box" class="fixed top-4 left-1/2 -translate-x-1/2 z-[60] w-[calc(100%-2rem)] max-w-[420px] flex flex-col gap-2 pointer-events-none"></div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. Shift & Date Helpers (08:00 Boundary: B shift after midnight = prev day)
+    // =========================================================================
+    function formatYMD(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function getShiftDateNow(now = new Date()) {
+      const shifted = new Date(now.getTime() - 8 * 60 * 60 * 1000);
+      return formatYMD(shifted);
+    }
+
+    function offsetYMD(ymd, delta) {
+      const [y, m, d] = ymd.split('-').map(Number);
+      return formatYMD(new Date(y, m - 1, d + delta));
+    }
+
+    function shortDate(ymd) {
+      const [, m, d] = ymd.split('-').map(Number);
+      return `${m}月${d}日`;
+    }
+
+    function timeHM(iso) {
+      if (!iso) return '';
+      const d = new Date(iso);
+      return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function esc(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    // =========================================================================
+    // 2. State Model & Animation Direction Tracking
+    // =========================================================================
+    const STORE_KEY = 'minimal_handover_v4';
+    const TAB_ORDER = ['home', 'calendar', 'members', 'me'];
+    const todayYMD = getShiftDateNow();
+    const prevYMD = offsetYMD(todayYMD, -1);
+
+    // Ephemeral animation cues (never persisted)
+    const animCue = {
+      viewAnim: 'anim-view',      // 'anim-view' | 'anim-slide-right' | 'anim-slide-left'
+      contentAnim: 'anim-view',   // animation for home note content when switching avatar/subtab
+      calAnim: 'anim-view',       // animation for calendar month change
+      justCheckedTodoId: null,
+      justConfirmedHandoverId: null,
+      justFlippedAvatarId: null,
+      bouncedTab: null
+    };
+
+    function createInitialState() {
+      return {
+        currentUserId: 'u_chen',
+        activeTab: 'home',
+        homeSubTab: 'incoming',
+        selectedIncomingFromId: 'u_zhou',
+        selectedOutgoingToId: 'u_zhou',
+        showOnboarding: false,
+        viewDate: todayYMD,
+        calendarMonth: todayYMD.slice(0, 7),
+        selectedCalDate: todayYMD,
+        team: {
+          name: '值守小组',
+          inviteCode: 'TEAM-8291',
+          wecomWebhookUrl: 'https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=demo'
+        },
+        members: [
+          { id: 'u_lin', username: '10001', name: '林岚', role: 'admin', status: 'active', duty: '组长 · 统筹排班与异常处理', shift: 'A', partnerId: 'u_zhao', extraPartnerIds: ['u_chen', 'u_zhou'], color: 'bg-indigo-600' },
+          { id: 'u_chen', username: '10002', name: '陈默', role: 'member', status: 'active', duty: 'A 班白班值守 · 工单与客户跟进', shift: 'A', partnerId: 'u_zhou', extraPartnerIds: [], color: 'bg-emerald-600' },
+          { id: 'u_zhou', username: '10003', name: '周雨', role: 'member', status: 'active', duty: 'B 班夜班值守 · 告警巡检与复核', shift: 'B', partnerId: 'u_chen', extraPartnerIds: [], color: 'bg-sky-600' },
+          { id: 'u_zhao', username: '10004', name: '赵凯', role: 'member', status: 'active', duty: '设备巡检与备件支持', shift: 'B', partnerId: 'u_chen', extraPartnerIds: [], color: 'bg-amber-600' },
+          { id: 'u_sun', username: '10005', name: '孙悦', role: 'member', status: 'pending_approval', duty: '新成员（待审批）', shift: 'A', partnerId: null, extraPartnerIds: [], color: 'bg-slate-500' }
+        ],
+        handovers: [
+          {
+            id: 'ho_1',
+            fromId: 'u_zhou',
+            toId: 'u_chen',
+            date: todayYMD,
+            shift: 'B',
+            title: '夜班巡检异常与早班跟进',
+            sent: true,
+            status: 'pending',
+            confirmedAt: null,
+            updatedAt: new Date(Date.now() - 900000).toISOString(),
+            items: [
+              { id: 'it_1', type: 'main', text: '3 号机温控凌晨短暂告警已重启，早班需复测一次曲线', done: false },
+              { id: 'it_2', type: 'todo', text: '09:30 前回访华东王经理，确认昨夜补发单号', done: false },
+              { id: 'it_3', type: 'todo', text: '核对昨夜巡检签字表并拍照留档', done: true },
+              { id: 'it_4', type: 'todo', text: '检查 2 号通道例行维护通知单', done: false },
+              { id: 'it_5', type: 'memo', text: '昨夜 12 单常规工单已全部闭环，目前系统指标平稳。', done: false },
+              { id: 'it_6', type: 'memo', text: '备用读卡器已放回前台抽屉第二格。', done: false }
+            ]
+          },
+          {
+            id: 'ho_2',
+            fromId: 'u_zhao',
+            toId: 'u_chen',
+            date: todayYMD,
+            shift: 'B',
+            title: '备件库交接确认',
+            sent: true,
+            status: 'confirmed',
+            confirmedAt: new Date(Date.now() - 2400000).toISOString(),
+            updatedAt: new Date(Date.now() - 3600000).toISOString(),
+            items: [
+              { id: 'it_7', type: 'todo', text: '确认 B 区 2 号柜备用电源模块剩余 4 个', done: true },
+              { id: 'it_8', type: 'memo', text: '下周二供应商补货，届时直接签收入库即可。', done: false }
+            ]
+          },
+          {
+            id: 'ho_3',
+            fromId: 'u_lin',
+            toId: 'u_chen',
+            date: todayYMD,
+            shift: 'A',
+            title: '组长今日重点安排',
+            sent: true,
+            status: 'pending',
+            confirmedAt: null,
+            updatedAt: new Date(Date.now() - 1200000).toISOString(),
+            items: [
+              { id: 'it_9', type: 'main', text: '下午 14:00 客户方来访巡视，值班台保持整洁', done: false },
+              { id: 'it_10', type: 'todo', text: '13:30 前提前测试会议室大屏投屏', done: false },
+              { id: 'it_11', type: 'memo', text: '如有突发问题直接企微电话联系我。', done: false }
+            ]
+          },
+          {
+            id: 'ho_4',
+            fromId: 'u_chen',
+            toId: 'u_zhou',
+            date: todayYMD,
+            shift: 'A',
+            title: '白班工单收口与晚班注意事项',
+            sent: false,
+            status: 'draft',
+            confirmedAt: null,
+            updatedAt: new Date(Date.now() - 600000).toISOString(),
+            items: [
+              { id: 'it_12', type: 'todo', text: '21:00 维护开始前在企微群发停机提示', done: false },
+              { id: 'it_13', type: 'todo', text: '跟进华东客户反馈的日志导出需求', done: false },
+              { id: 'it_14', type: 'memo', text: '白班整体平稳，3 号机复测温度已恢复正常范围。', done: false }
+            ]
+          },
+          {
+            id: 'ho_5',
+            fromId: 'u_zhou',
+            toId: 'u_chen',
+            date: prevYMD,
+            shift: 'B',
+            title: '昨日夜班交接',
+            sent: true,
+            status: 'confirmed',
+            confirmedAt: new Date(Date.now() - 3600000 * 14).toISOString(),
+            updatedAt: new Date(Date.now() - 3600000 * 15).toISOString(),
+            items: [
+              { id: 'it_15', type: 'todo', text: '核查夜班 02:00 定时备份日志', done: true },
+              { id: 'it_16', type: 'memo', text: '昨夜无异常告警。', done: false }
+            ]
+          }
+        ]
+      };
+    }
+
+    let state = null;
+    try {
+      const saved = localStorage.getItem(STORE_KEY);
+      state = saved ? JSON.parse(saved) : createInitialState();
+    } catch (e) {
+      state = createInitialState();
+    }
+
+    function save() {
+      try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
+    }
+
+    // =========================================================================
+    // 3. Helpers & Permission Rules
+    // =========================================================================
+    function me() {
+      return state.members.find(m => m.id === state.currentUserId) || state.members[0];
+    }
+
+    function memberById(id) {
+      return state.members.find(m => m.id === id) || { id, name: '未指定', duty: '', role: 'member', shift: 'A', color: 'bg-slate-500' };
+    }
+
+    function isAdmin(u = me()) {
+      return u.role === 'admin' && u.status === 'active';
+    }
+
+    function getOutgoingTargets(u = me()) {
+      const list = [];
+      if (u.partnerId) list.push(u.partnerId);
+      (u.extraPartnerIds || []).forEach(id => {
+        if (id !== u.id && !list.includes(id)) list.push(id);
+      });
+      return list.filter(id => {
+        const m = memberById(id);
+        return m && m.status === 'active';
+      });
+    }
+
+    function getIncomingForDate(u = me(), date = state.viewDate) {
+      return state.handovers.filter(h => h.toId === u.id && h.date === date && h.sent);
+    }
+
+    function findOutgoing(fromId, toId, date = state.viewDate) {
+      return state.handovers.find(h => h.fromId === fromId && h.toId === toId && h.date === date) || null;
+    }
+
+    function getOrCreateOutgoing(fromId, toId, date = state.viewDate) {
+      let h = findOutgoing(fromId, toId, date);
+      if (!h) {
+        const sender = memberById(fromId);
+        h = {
+          id: 'ho_' + Date.now(),
+          fromId,
+          toId,
+          date,
+          shift: sender.shift || 'A',
+          title: '',
+          sent: false,
+          status: 'draft',
+          confirmedAt: null,
+          updatedAt: new Date().toISOString(),
+          items: []
+        };
+        state.handovers.unshift(h);
+      }
+      return h;
+    }
+
+    function canViewHandover(h, u = me()) {
+      if (u.status !== 'active') return false;
+      if (h.fromId === u.id) return true;
+      if (!h.sent) return false;
+      if (isAdmin(u)) return true;
+      return h.toId === u.id;
+    }
+
+    function getMyPendingIncomingCount() {
+      const u = me();
+      return state.handovers.filter(h => h.toId === u.id && h.sent && (h.status === 'pending' || h.status === 'updated_pending')).length;
+    }
+
+    // =========================================================================
+    // 4. Animated Toast & Sheet Helpers (Smooth Open + Close Transitions)
+    // =========================================================================
+    function toast(text, tone = 'dark') {
+      const box = document.getElementById('toast-box');
+      const cls = tone === 'wecom' ? 'bg-sky-900 text-white' : tone === 'ok' ? 'bg-emerald-600 text-white' : 'bg-slate-900 text-white';
+      const el = document.createElement('div');
+      el.className = `${cls} text-xs font-medium px-4 py-2.5 rounded-2xl shadow-lg text-center anim-view`;
+      el.textContent = text;
+      box.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-8px) scale(0.97)';
+        el.style.transition = 'all 0.24s cubic-bezier(0.4, 0, 1, 1)';
+        setTimeout(() => el.remove(), 250);
+      }, tone === 'wecom' ? 3000 : 1900);
+    }
+
+    function closeSheet() {
+      const backdrop = document.getElementById('sheet-backdrop');
+      const panel = document.getElementById('sheet-panel');
+      if (backdrop.classList.contains('hidden')) return;
+      backdrop.classList.remove('anim-backdrop-in');
+      backdrop.classList.add('anim-backdrop-out');
+      panel.classList.remove('anim-sheet-in');
+      panel.classList.add('anim-sheet-out');
+      setTimeout(() => {
+        backdrop.classList.add('hidden');
+        backdrop.classList.remove('anim-backdrop-out');
+        panel.classList.remove('anim-sheet-out');
+      }, 190);
+    }
+
+    function openSheet(html) {
+      const backdrop = document.getElementById('sheet-backdrop');
+      const panel = document.getElementById('sheet-panel');
+      panel.innerHTML = html;
+      backdrop.classList.remove('hidden', 'anim-backdrop-out');
+      panel.classList.remove('anim-sheet-out');
+      backdrop.classList.add('anim-backdrop-in');
+      panel.classList.add('anim-sheet-in');
+      if (window.lucide) lucide.createIcons({ nodes: [panel] });
+    }
+
+    document.getElementById('sheet-backdrop').addEventListener('click', (e) => {
+      if (e.target.id === 'sheet-backdrop') closeSheet();
+    });
+
+    function closeEditorAnimated(callback) {
+      const overlay = document.getElementById('fullscreen-editor');
+      overlay.classList.remove('anim-editor-in');
+      overlay.classList.add('anim-editor-out');
+      setTimeout(() => {
+        overlay.classList.add('hidden');
+        overlay.classList.remove('anim-editor-out');
+        if (callback) callback();
+      }, 210);
+    }
+
+    // =========================================================================
+    // 5. First-Time Onboarding
+    // =========================================================================
+    function renderOnboarding(main) {
+      const u = me();
+      const others = state.members.filter(m => m.status === 'active' && m.id !== u.id);
+      document.getElementById('bottom-bar').classList.add('hidden');
+
+      let chosenShift = u.shift || 'A';
+      let chosenPartner = u.partnerId || (others[0] ? others[0].id : null);
+
+      function paint() {
+        main.innerHTML = `
+          <div class="px-6 pt-10 pb-8 space-y-7 anim-view">
+            <div class="space-y-1.5">
+              <p class="text-xs font-medium text-slate-400">首次使用设置</p>
+              <h1 class="text-2xl font-bold tracking-tight text-slate-900">选择你的班次与交接人</h1>
+              <p class="text-xs text-slate-500 leading-relaxed">默认一对一交接；选定后以后直接进入交接，如需同时交接多人可在后台开启。</p>
+            </div>
+
+            <div class="space-y-2.5">
+              <div class="text-xs font-semibold text-slate-500">1. 选择你的固定班次</div>
+              <div class="grid grid-cols-2 gap-2.5">
+                <button data-ob-shift="A" class="ob-shift-btn p-3.5 rounded-2xl border text-left transition duration-200 ${chosenShift === 'A' ? 'border-slate-900 bg-slate-900 text-white scale-[1.01]' : 'border-slate-200 bg-white text-slate-800'}">
+                  <div class="text-sm font-bold">A 班 · 白班</div>
+                  <div class="text-[11px] mt-0.5 ${chosenShift === 'A' ? 'text-slate-300' : 'text-slate-400'}">08:00 - 20:00</div>
+                </button>
+                <button data-ob-shift="B" class="ob-shift-btn p-3.5 rounded-2xl border text-left transition duration-200 ${chosenShift === 'B' ? 'border-slate-900 bg-slate-900 text-white scale-[1.01]' : 'border-slate-200 bg-white text-slate-800'}">
+                  <div class="text-sm font-bold">B 班 · 夜班</div>
+                  <div class="text-[11px] mt-0.5 ${chosenShift === 'B' ? 'text-slate-300' : 'text-slate-400'}">20:00 - 次日08:00</div>
+                </button>
+              </div>
+            </div>
+
+            <div class="space-y-2">
+              <div class="text-xs font-semibold text-slate-500">2. 选择你的默认交接人</div>
+              <div class="divide-y divide-slate-100 border-t border-b border-slate-100">
+                ${others.map(m => `
+                  <button data-ob-partner="${m.id}" class="ob-partner-btn w-full py-3.5 flex items-center justify-between text-left transition">
+                    <div class="flex items-center gap-3 pr-2">
+                      <span class="w-9 h-9 rounded-full ${m.color} text-white text-xs font-bold flex items-center justify-center shrink-0">${esc(m.name.slice(0, 1))}</span>
+                      <div>
+                        <div class="flex items-center gap-1.5">
+                          <span class="text-[15px] font-semibold text-slate-900">${esc(m.name)}</span>
+                          <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-500">${m.shift || 'A'}班</span>
+                        </div>
+                        <p class="text-xs text-slate-400 mt-0.5">${esc(m.duty)}</p>
+                      </div>
+                    </div>
+                    <span class="w-5 h-5 rounded-full border-2 transition duration-200 ${chosenPartner === m.id ? 'border-slate-900 bg-slate-900 scale-110' : 'border-slate-300'} shrink-0 flex items-center justify-center">
+                      ${chosenPartner === m.id ? '<span class="w-2 h-2 rounded-full bg-white"></span>' : ''}
+                    </span>
+                  </button>
+                `).join('')}
+              </div>
+            </div>
+
+            <button id="ob-finish" class="cta-btn w-full py-3.5 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-semibold shadow-lg shadow-emerald-500/25">
+              开始交接
+            </button>
+          </div>
+        `;
+
+        main.querySelectorAll('.ob-shift-btn').forEach(btn => {
+          btn.addEventListener('click', () => { chosenShift = btn.dataset.obShift; paint(); });
+        });
+        main.querySelectorAll('.ob-partner-btn').forEach(btn => {
+          btn.addEventListener('click', () => { chosenPartner = btn.dataset.obPartner; paint(); });
+        });
+        document.getElementById('ob-finish').addEventListener('click', () => {
+          if (!chosenShift || !chosenPartner) { toast('请先选择班次和交接人'); return; }
+          u.shift = chosenShift;
+          u.partnerId = chosenPartner;
+          state.selectedOutgoingToId = chosenPartner;
+          state.showOnboarding = false;
+          state.activeTab = 'home';
+          animCue.viewAnim = 'anim-view';
+          save();
+          toast(`已设置 ${chosenShift}班 · 默认交接人 ${memberById(chosenPartner).name}`, 'ok');
+          render();
+        });
+      }
+      paint();
+    }
+
+    // =========================================================================
+    // 6. Tab 1: Home (Sliding Segmented Tab + Animated Avatars + Morphing CTA)
+    // =========================================================================
+    function renderAvatarCircle(person, isSelected, badgeType) {
+      const flipped = animCue.justFlippedAvatarId === person.id;
+      const badgeHtml = badgeType === 'pending'
+        ? `<span class="anim-badge absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-rose-500 text-white ring-2 ring-white flex items-center justify-center text-[11px] font-extrabold">!</span>`
+        : badgeType === 'confirmed'
+        ? `<span class="${flipped ? 'anim-badge-flip' : ''} absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-emerald-500 text-white ring-2 ring-white flex items-center justify-center"><i data-lucide="check" class="w-3 h-3 stroke-[3]"></i></span>`
+        : '';
+
+      return `
+        <button data-avatar-id="${person.id}" class="avatar-btn flex flex-col items-center gap-1.5 shrink-0 ${isSelected ? 'opacity-100 scale-105' : 'opacity-60 hover:opacity-90'}">
+          <div class="relative w-14 h-14 rounded-full ${person.color} text-white font-bold text-lg flex items-center justify-center transition-all duration-200 ${isSelected ? 'ring-[3px] ring-slate-900 ring-offset-2 shadow-md' : 'ring-1 ring-slate-200'}">
+            ${esc(person.name.slice(0, 1))}
+            ${badgeHtml}
+          </div>
+          <span class="text-xs transition-colors ${isSelected ? 'font-bold text-slate-900' : 'font-medium text-slate-500'}">${esc(person.name)}</span>
+        </button>
+      `;
+    }
+
+    function renderHome(main) {
+      const u = me();
+      if (!u.partnerId || !u.shift) {
+        state.showOnboarding = true;
+        renderOnboarding(main);
+        return;
+      }
+
+      const incomingList = getIncomingForDate(u, state.viewDate);
+      const pendingIncomingCount = incomingList.filter(h => h.status === 'pending' || h.status === 'updated_pending').length;
+      const outgoingTargets = getOutgoingTargets(u);
+
+      if (state.homeSubTab === 'incoming' && incomingList.length > 0) {
+        if (!incomingList.some(h => h.fromId === state.selectedIncomingFromId)) {
+          state.selectedIncomingFromId = incomingList[0].fromId;
+        }
+      }
+      if (state.homeSubTab === 'outgoing' && outgoingTargets.length > 0) {
+        if (!outgoingTargets.includes(state.selectedOutgoingToId)) {
+          state.selectedOutgoingToId = outgoingTargets[0];
+        }
+      }
+
+      const activeHandover = state.homeSubTab === 'incoming'
+        ? incomingList.find(h => h.fromId === state.selectedIncomingFromId) || null
+        : findOutgoing(u.id, state.selectedOutgoingToId, state.viewDate);
+
+      const activePartner = state.homeSubTab === 'incoming'
+        ? (activeHandover ? memberById(activeHandover.fromId) : null)
+        : memberById(state.selectedOutgoingToId);
+
+      const items = activeHandover ? activeHandover.items : [];
+      const isOutgoing = state.homeSubTab === 'outgoing';
+      const wrapperAnim = animCue.viewAnim || '';
+      const bodyAnim = animCue.contentAnim || '';
+      const justConfirmed = activeHandover && animCue.justConfirmedHandoverId === activeHandover.id;
+
+      main.innerHTML = `
+        <div class="px-5 pt-4 pb-6 space-y-5 ${wrapperAnim}">
+          <!-- Sliding Pill Sub-Tab ("交给我的" / "我交接的") + Fixed Shift Pill -->
+          <div class="flex items-center justify-between gap-2">
+            <div id="home-seg-track" class="seg-track bg-slate-100 p-1 rounded-full w-[196px]" data-active="${state.homeSubTab}">
+              <div class="seg-thumb"></div>
+              <button data-subtab="incoming" class="subtab-btn relative z-10 py-1.5 rounded-full text-xs font-semibold transition-colors duration-200 flex items-center justify-center gap-1 ${!isOutgoing ? 'text-slate-900' : 'text-slate-500 hover:text-slate-800'}">
+                <span>交给我的</span>
+                ${pendingIncomingCount > 0 ? `<span class="px-1.5 rounded-full text-[10px] bg-rose-500 text-white font-bold">${pendingIncomingCount}</span>` : ''}
+              </button>
+              <button data-subtab="outgoing" class="subtab-btn relative z-10 py-1.5 rounded-full text-xs font-semibold transition-colors duration-200 flex items-center justify-center ${isOutgoing ? 'text-slate-900' : 'text-slate-500 hover:text-slate-800'}">
+                我交接的
+              </button>
+            </div>
+
+            <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold ${u.shift === 'A' ? 'bg-amber-50 text-amber-800' : 'bg-indigo-50 text-indigo-800'}">
+              ${shortDate(state.viewDate)} · ${u.shift}班
+            </span>
+          </div>
+
+          ${state.viewDate !== todayYMD ? `
+            <div class="flex items-center justify-between text-xs bg-slate-50 rounded-xl px-3.5 py-2 text-slate-500">
+              <span>正在查看 ${shortDate(state.viewDate)} 的交接</span>
+              <button id="btn-back-today" class="font-semibold text-slate-900">回今日</button>
+            </div>
+          ` : ''}
+
+          <!-- Top Avatar Bar -->
+          <div class="pb-4 border-b border-slate-100">
+            ${!isOutgoing ? (
+              incomingList.length > 0 ? `
+                <div class="flex items-center gap-5 overflow-x-auto no-scrollbar py-1 px-1">
+                  ${incomingList.map(h => {
+                    const sender = memberById(h.fromId);
+                    const badge = h.status === 'confirmed' ? 'confirmed' : 'pending';
+                    return renderAvatarCircle(sender, h.fromId === state.selectedIncomingFromId, badge);
+                  }).join('')}
+                </div>
+              ` : `
+                <div class="py-3 text-center text-xs text-slate-400">今日暂无同事向你发起交接</div>
+              `
+            ) : `
+              <div class="flex items-center gap-5 overflow-x-auto no-scrollbar py-1 px-1">
+                ${outgoingTargets.map(tid => {
+                  const target = memberById(tid);
+                  const ho = findOutgoing(u.id, tid, state.viewDate);
+                  const badge = ho && ho.sent ? (ho.status === 'confirmed' ? 'confirmed' : 'pending') : 'draft';
+                  return renderAvatarCircle(target, tid === state.selectedOutgoingToId, badge);
+                }).join('')}
+              </div>
+            `}
+          </div>
+
+          <!-- Middle Handover Content with Directional Transition -->
+          <div class="min-h-[240px] ${bodyAnim}">
+            ${items.length === 0 ? `
+              <div id="empty-note-tap" class="py-16 text-center space-y-2 ${isOutgoing ? 'cursor-pointer' : ''}">
+                <p class="text-sm text-slate-400">
+                  ${isOutgoing ? `还没有写给 ${esc(activePartner ? activePartner.name : '')} 的交接内容` : '暂无交接内容'}
+                </p>
+                ${isOutgoing ? `<p class="text-xs text-slate-300">点击下方醒目「+」号，像备忘录一样自由记录</p>` : ''}
+              </div>
+            ` : `
+              <div class="space-y-0.5">
+                ${activeHandover.title ? `<h2 class="text-lg font-bold text-slate-900 pb-2">${esc(activeHandover.title)}</h2>` : ''}
+
+                ${items.map((it, idx) => {
+                  const delay = Math.min(idx * 32, 190);
+                  if (it.type === 'todo') {
+                    const justChecked = animCue.justCheckedTodoId === it.id;
+                    return `
+                      <div style="animation-delay:${delay}ms" class="stagger-item flex items-start gap-3.5 py-3 border-b border-slate-100">
+                        <button data-toggle-todo="${it.id}" class="todo-circle mt-0.5 w-5 h-5 rounded-full border-[1.8px] flex items-center justify-center shrink-0 transition-all duration-200 ${it.done ? 'bg-slate-900 border-slate-900 text-white' : 'border-slate-300 hover:border-slate-500'} ${justChecked ? 'anim-check' : ''}">
+                          ${it.done ? '<i data-lucide="check" class="w-3 h-3 stroke-[3]"></i>' : ''}
+                        </button>
+                        <div class="${isOutgoing ? 'open-editor-tap cursor-pointer' : ''} flex-1 min-w-0">
+                          <p class="text-[15px] leading-relaxed transition-all duration-200 ${it.done ? 'line-through text-slate-300' : 'text-slate-800'}">${esc(it.text)}</p>
+                        </div>
+                      </div>
+                    `;
+                  }
+                  if (it.type === 'main') {
+                    return `
+                      <div style="animation-delay:${delay}ms" class="stagger-item ${isOutgoing ? 'open-editor-tap cursor-pointer' : ''} flex items-start gap-2.5 py-3 border-b border-slate-100">
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-500 mt-2 shrink-0"></span>
+                        <p class="flex-1 text-[15px] font-semibold text-slate-900 leading-relaxed">${esc(it.text)}</p>
+                      </div>
+                    `;
+                  }
+                  if (it.type === 'image') {
+                    return `
+                      <div style="animation-delay:${delay}ms" class="stagger-item ${isOutgoing ? 'open-editor-tap cursor-pointer' : ''} py-3 border-b border-slate-100">
+                        <img src="${it.img}" alt="交接图片" class="max-w-full max-h-60 rounded-2xl border border-slate-100" />
+                        ${it.text ? `<p class="text-xs text-slate-400 mt-1.5">${esc(it.text)}</p>` : ''}
+                      </div>
+                    `;
+                  }
+                  return `
+                    <div style="animation-delay:${delay}ms" class="stagger-item ${isOutgoing ? 'open-editor-tap cursor-pointer' : ''} py-3 border-b border-slate-100">
+                      <p class="text-[15px] text-slate-700 leading-relaxed whitespace-pre-wrap">${esc(it.text)}</p>
+                    </div>
+                  `;
+                }).join('')}
+              </div>
+            `}
+          </div>
+
+          <!-- Bottom Primary Action CTA -->
+          <div class="pt-3 flex justify-center">
+            ${!isOutgoing && activeHandover ? (
+              activeHandover.status === 'confirmed' ? `
+                <div class="${justConfirmed ? 'anim-confirm-pop' : ''} inline-flex items-center gap-1.5 px-6 py-3 rounded-2xl bg-emerald-50 text-emerald-700 text-sm font-semibold">
+                  <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                  <span>已确认 · ${timeHM(activeHandover.confirmedAt)}</span>
+                </div>
+              ` : `
+                <button id="btn-confirm-incoming" class="cta-btn w-full max-w-[240px] py-3.5 rounded-2xl bg-slate-900 hover:bg-slate-800 text-white text-base font-bold shadow-lg shadow-slate-900/15 flex items-center justify-center gap-2">
+                  <i data-lucide="check" class="w-5 h-5 stroke-[2.5]"></i>
+                  <span>确认</span>
+                </button>
+              `
+            ) : ''}
+
+            ${isOutgoing && activePartner ? `
+              <button id="btn-send-outgoing" class="cta-btn w-full max-w-[280px] py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-600 text-white text-sm font-bold shadow-lg shadow-emerald-500/30 flex items-center justify-center gap-2">
+                <i data-lucide="send" class="w-4 h-4"></i>
+                <span>发送交接人 ${esc(activePartner.name)}</span>
+              </button>
+            ` : ''}
+          </div>
+        </div>
+      `;
+
+      // Bind sub-tabs with smooth sliding thumb + directional content slide
+      main.querySelectorAll('.subtab-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const nextSub = btn.dataset.subtab;
+          if (nextSub === state.homeSubTab) return;
+          const track = document.getElementById('home-seg-track');
+          if (track) track.setAttribute('data-active', nextSub);
+          animCue.viewAnim = '';
+          animCue.contentAnim = nextSub === 'outgoing' ? 'anim-slide-right' : 'anim-slide-left';
+          state.homeSubTab = nextSub;
+          save();
+          setTimeout(() => render(), 120);
+        });
+      });
+
+      // Bind avatar selection with gentle content transition
+      main.querySelectorAll('.avatar-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const id = btn.dataset.avatarId;
+          const currentId = isOutgoing ? state.selectedOutgoingToId : state.selectedIncomingFromId;
+          if (id === currentId) return;
+          animCue.viewAnim = '';
+          animCue.contentAnim = 'anim-view';
+          if (isOutgoing) state.selectedOutgoingToId = id;
+          else state.selectedIncomingFromId = id;
+          save();
+          render();
+        });
+      });
+
+      const backToday = document.getElementById('btn-back-today');
+      if (backToday) {
+        backToday.addEventListener('click', () => {
+          state.viewDate = todayYMD;
+          animCue.viewAnim = '';
+          animCue.contentAnim = 'anim-view';
+          save();
+          render();
+        });
+      }
+
+      // Bind todo toggles with spring pop
+      main.querySelectorAll('.todo-circle').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (!activeHandover) return;
+          const it = activeHandover.items.find(x => x.id === btn.dataset.toggleTodo);
+          if (!it) return;
+          it.done = !it.done;
+          animCue.viewAnim = '';
+          animCue.contentAnim = '';
+          animCue.justCheckedTodoId = it.id;
+          activeHandover.updatedAt = new Date().toISOString();
+          save();
+          render();
+        });
+      });
+
+      if (isOutgoing) {
+        const emptyTap = document.getElementById('empty-note-tap');
+        if (emptyTap) emptyTap.addEventListener('click', () => openFullScreenEditor());
+        main.querySelectorAll('.open-editor-tap').forEach(el => {
+          el.addEventListener('click', () => openFullScreenEditor());
+        });
+      }
+
+      // Bind Incoming "确认" CTA with badge flip + pill pop
+      const confirmBtn = document.getElementById('btn-confirm-incoming');
+      if (confirmBtn && activeHandover) {
+        confirmBtn.addEventListener('click', () => {
+          activeHandover.status = 'confirmed';
+          activeHandover.confirmedAt = new Date().toISOString();
+          animCue.viewAnim = '';
+          animCue.contentAnim = '';
+          animCue.justConfirmedHandoverId = activeHandover.id;
+          animCue.justFlippedAvatarId = activeHandover.fromId;
+          save();
+          toast(`已确认 ${memberById(activeHandover.fromId).name} 的交接`, 'ok');
+          render();
+        });
+      }
+
+      // Bind Outgoing Green "发送交接人 XXX" CTA
+      const sendBtn = document.getElementById('btn-send-outgoing');
+      if (sendBtn && activePartner) {
+        sendBtn.addEventListener('click', () => {
+          const ho = findOutgoing(u.id, activePartner.id, state.viewDate);
+          if (!ho || ho.items.length === 0) {
+            openFullScreenEditor();
+            return;
+          }
+          const wasConfirmed = ho.status === 'confirmed';
+          ho.sent = true;
+          ho.status = wasConfirmed ? 'updated_pending' : 'pending';
+          ho.updatedAt = new Date().toISOString();
+          animCue.viewAnim = '';
+          animCue.contentAnim = '';
+          animCue.justFlippedAvatarId = activePartner.id;
+          save();
+          toast(`已发送给 ${activePartner.name}，企微群已 @提醒`, 'wecom');
+          render();
+        });
+      }
+    }
+
+    // =========================================================================
+    // 7. Full-Screen iPhone Notes Style Mixed Editor (Smooth Open + Close)
+    // =========================================================================
+    function openFullScreenEditor() {
+      const u = me();
+      if (!u.partnerId || !u.shift) { state.showOnboarding = true; render(); return; }
+
+      const targetId = state.selectedOutgoingToId || u.partnerId;
+      const target = memberById(targetId);
+      const existing = findOutgoing(u.id, targetId, state.viewDate);
+
+      let draftTitle = existing ? (existing.title || '') : '';
+      let draftBlocks = existing && existing.items.length > 0
+        ? JSON.parse(JSON.stringify(existing.items))
+        : [{ id: 'b_' + Date.now(), type: 'memo', text: '', done: false }];
+      let newestBlockId = null;
+
+      const overlay = document.getElementById('fullscreen-editor');
+      overlay.classList.remove('hidden', 'anim-editor-out');
+      overlay.classList.add('anim-editor-in');
+
+      function autoResizeAll() {
+        overlay.querySelectorAll('textarea.auto-grow').forEach(ta => {
+          ta.style.height = 'auto';
+          ta.style.height = ta.scrollHeight + 'px';
+        });
+      }
+
+      function renderEditor(focusBlockId = null) {
+        overlay.innerHTML = `
+          <div class="shrink-0 px-4 py-3 border-b border-slate-100 flex items-center justify-between bg-white">
+            <button id="fe-back" class="inline-flex items-center gap-0.5 text-sm font-medium text-amber-600 hover:opacity-75 transition">
+              <i data-lucide="chevron-left" class="w-5 h-5"></i>
+              <span>返回</span>
+            </button>
+            <div class="text-xs font-medium text-slate-400">
+              写给 ${esc(target.name)} · ${shortDate(state.viewDate)} ${u.shift}班
+            </div>
+            <button id="fe-done" class="text-sm font-semibold text-amber-600 hover:opacity-75 transition px-1">完成</button>
+          </div>
+
+          <div class="flex-1 overflow-y-auto px-5 pt-4 pb-24 space-y-2">
+            <input id="fe-title" type="text" value="${esc(draftTitle)}" placeholder="标题（选填）" class="w-full text-xl font-bold text-slate-900 placeholder:text-slate-300 focus:outline-none pb-2" />
+
+            <div class="space-y-1.5">
+              ${draftBlocks.map((b, idx) => {
+                const isNew = newestBlockId === b.id ? 'anim-block-in' : '';
+                if (b.type === 'todo') {
+                  return `
+                    <div class="${isNew} flex items-start gap-2.5 py-1">
+                      <button data-fe-toggle="${idx}" type="button" class="fe-todo-toggle mt-1 w-5 h-5 rounded-full border-[1.8px] flex items-center justify-center shrink-0 transition ${b.done ? 'bg-slate-900 border-slate-900 text-white' : 'border-slate-300'}">
+                        ${b.done ? '<i data-lucide="check" class="w-3 h-3 stroke-[3]"></i>' : ''}
+                      </button>
+                      <textarea data-fe-idx="${idx}" rows="1" placeholder="待办事项（回车自动下一条）..." class="fe-block-input auto-grow flex-1 text-[15px] leading-relaxed focus:outline-none bg-transparent ${b.done ? 'line-through text-slate-300' : 'text-slate-800'}">${esc(b.text)}</textarea>
+                      <button data-fe-del="${idx}" type="button" class="fe-del-btn p-1 text-slate-300 hover:text-rose-500 shrink-0 transition"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+                    </div>
+                  `;
+                }
+                if (b.type === 'main') {
+                  return `
+                    <div class="${isNew} flex items-start gap-2.5 py-1.5 px-2.5 -mx-2.5 rounded-xl bg-amber-50/75">
+                      <span class="w-2 h-2 rounded-full bg-amber-500 mt-2 shrink-0"></span>
+                      <textarea data-fe-idx="${idx}" rows="1" placeholder="主要 / 重点交接事项..." class="fe-block-input auto-grow flex-1 text-[15px] font-semibold text-slate-900 placeholder:text-amber-700/40 leading-relaxed focus:outline-none bg-transparent">${esc(b.text)}</textarea>
+                      <button data-fe-del="${idx}" type="button" class="fe-del-btn p-1 text-amber-400 hover:text-rose-500 shrink-0 transition"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>
+                    </div>
+                  `;
+                }
+                if (b.type === 'image') {
+                  return `
+                    <div class="${isNew} py-2">
+                      <div class="relative inline-block">
+                        <img src="${b.img}" alt="插入图片" class="max-w-full max-h-64 rounded-2xl border border-slate-200" />
+                        <button data-fe-del="${idx}" type="button" class="fe-del-btn absolute top-2 right-2 w-7 h-7 rounded-full bg-slate-900/75 text-white flex items-center justify-center"><i data-lucide="x" class="w-4 h-4"></i></button>
+                      </div>
+                      <input data-fe-idx="${idx}" type="text" value="${esc(b.text)}" placeholder="添加图片备注（选填）..." class="fe-block-input block w-full mt-1.5 text-xs text-slate-500 placeholder:text-slate-300 focus:outline-none bg-transparent" />
+                    </div>
+                  `;
+                }
+                return `
+                  <div class="${isNew} flex items-start gap-2 py-1">
+                    <textarea data-fe-idx="${idx}" rows="1" placeholder="输入备忘文本..." class="fe-block-input auto-grow flex-1 text-[15px] text-slate-700 placeholder:text-slate-300 leading-relaxed focus:outline-none bg-transparent">${esc(b.text)}</textarea>
+                    ${draftBlocks.length > 1 ? `<button data-fe-del="${idx}" type="button" class="fe-del-btn p-1 text-slate-300 hover:text-rose-500 shrink-0 transition"><i data-lucide="x" class="w-3.5 h-3.5"></i></button>` : ''}
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <div class="shrink-0 px-4 py-3 border-t border-slate-100 bg-white/95 backdrop-blur flex items-center justify-center">
+            <div class="flex items-center gap-1 bg-slate-100/90 rounded-full px-2 py-1">
+              <button id="tb-add-todo" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium text-slate-700 hover:bg-white hover:shadow-sm active:scale-95 transition">
+                <i data-lucide="check-circle-2" class="w-4 h-4"></i><span>待办</span>
+              </button>
+              <button id="tb-add-memo" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium text-slate-700 hover:bg-white hover:shadow-sm active:scale-95 transition">
+                <i data-lucide="align-left" class="w-4 h-4"></i><span>文本</span>
+              </button>
+              <button id="tb-add-main" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium text-amber-700 hover:bg-white hover:shadow-sm active:scale-95 transition">
+                <i data-lucide="star" class="w-4 h-4"></i><span>主要</span>
+              </button>
+              <label class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium text-slate-700 hover:bg-white hover:shadow-sm active:scale-95 transition cursor-pointer">
+                <i data-lucide="paperclip" class="w-4 h-4"></i><span>图片</span>
+                <input id="tb-add-img" type="file" accept="image/*" class="hidden" />
+              </label>
+            </div>
+          </div>
+        `;
+
+        newestBlockId = null;
+        if (window.lucide) lucide.createIcons({ nodes: [overlay] });
+        autoResizeAll();
+
+        document.getElementById('fe-title').addEventListener('input', (e) => { draftTitle = e.target.value; });
+
+        overlay.querySelectorAll('.fe-block-input').forEach(el => {
+          const idx = Number(el.dataset.feIdx);
+          el.addEventListener('input', (e) => {
+            draftBlocks[idx].text = e.target.value;
+            if (el.tagName === 'TEXTAREA') {
+              el.style.height = 'auto';
+              el.style.height = el.scrollHeight + 'px';
+            }
+          });
+          el.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey && draftBlocks[idx].type === 'todo') {
+              e.preventDefault();
+              const newId = 'b_' + Date.now();
+              newestBlockId = newId;
+              draftBlocks.splice(idx + 1, 0, { id: newId, type: 'todo', text: '', done: false });
+              renderEditor(newId);
+            } else if (e.key === 'Backspace' && draftBlocks[idx].text === '' && draftBlocks.length > 1) {
+              e.preventDefault();
+              const prevId = draftBlocks[Math.max(0, idx - 1)].id;
+              draftBlocks.splice(idx, 1);
+              renderEditor(prevId);
+            }
+          });
+        });
+
+        overlay.querySelectorAll('.fe-todo-toggle').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.dataset.feToggle);
+            draftBlocks[idx].done = !draftBlocks[idx].done;
+            renderEditor();
+          });
+        });
+
+        overlay.querySelectorAll('.fe-del-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.dataset.feDel);
+            draftBlocks.splice(idx, 1);
+            if (draftBlocks.length === 0) draftBlocks.push({ id: 'b_' + Date.now(), type: 'memo', text: '', done: false });
+            renderEditor();
+          });
+        });
+
+        function appendBlock(type) {
+          const newId = 'b_' + Date.now();
+          newestBlockId = newId;
+          if (draftBlocks.length === 1 && draftBlocks[0].type === 'memo' && !draftBlocks[0].text.trim()) {
+            draftBlocks[0] = { id: newId, type, text: '', done: false };
+          } else {
+            draftBlocks.push({ id: newId, type, text: '', done: false });
+          }
+          renderEditor(newId);
+        }
+
+        document.getElementById('tb-add-todo').addEventListener('click', () => appendBlock('todo'));
+        document.getElementById('tb-add-memo').addEventListener('click', () => appendBlock('memo'));
+        document.getElementById('tb-add-main').addEventListener('click', () => appendBlock('main'));
+        document.getElementById('tb-add-img').addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            const imgId = 'b_' + Date.now();
+            newestBlockId = imgId;
+            draftBlocks.push({ id: imgId, type: 'image', img: reader.result, text: '', done: false });
+            draftBlocks.push({ id: 'b_' + (Date.now() + 1), type: 'memo', text: '', done: false });
+            renderEditor();
+          };
+          reader.readAsDataURL(file);
+        });
+
+        document.getElementById('fe-back').addEventListener('click', () => closeEditorAnimated());
+
+        document.getElementById('fe-done').addEventListener('click', () => {
+          const clean = draftBlocks.filter(b => (b.text && b.text.trim()) || b.img);
+          if (clean.length === 0 && !draftTitle.trim()) {
+            closeEditorAnimated();
+            return;
+          }
+          const ho = getOrCreateOutgoing(u.id, targetId, state.viewDate);
+          ho.title = draftTitle.trim();
+          ho.items = clean;
+          ho.updatedAt = new Date().toISOString();
+          save();
+          closeEditorAnimated(() => {
+            state.activeTab = 'home';
+            state.homeSubTab = 'outgoing';
+            state.selectedOutgoingToId = targetId;
+            animCue.viewAnim = '';
+            animCue.contentAnim = 'anim-view';
+            render();
+            toast('内容已暂存，点击下方绿色按钮即可发送交接');
+          });
+        });
+
+        if (focusBlockId) {
+          const idx = draftBlocks.findIndex(b => b.id === focusBlockId);
+          const inp = overlay.querySelector(`[data-fe-idx="${idx}"]`);
+          if (inp) {
+            inp.focus();
+            inp.setSelectionRange(inp.value.length, inp.value.length);
+          }
+        }
+      }
+
+      renderEditor();
+    }
+
+    // =========================================================================
+    // 8. Tab 2: Minimalist Calendar (Directional Month Transition)
+    // =========================================================================
+    function renderCalendar(main) {
+      const u = me();
+      const [year, month] = state.calendarMonth.split('-').map(Number);
+      const firstDay = new Date(year, month - 1, 1);
+      const daysInMonth = new Date(year, month, 0).getDate();
+      const startWd = (firstDay.getDay() + 6) % 7;
+
+      const visible = state.handovers.filter(h => canViewHandover(h, u) && h.items.length > 0);
+      const dayMap = {};
+      visible.forEach(h => {
+        if (!dayMap[h.date]) dayMap[h.date] = { A: false, B: false };
+        dayMap[h.date][h.shift] = true;
+      });
+
+      const cells = [];
+      for (let i = 0; i < startWd; i++) cells.push(`<div></div>`);
+      for (let d = 1; d <= daysInMonth; d++) {
+        const ymd = `${year}-${String(month).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const info = dayMap[ymd];
+        const sel = ymd === state.selectedCalDate;
+        const isToday = ymd === todayYMD;
+        cells.push(`
+          <button data-cal="${ymd}" class="cal-cell h-12 rounded-2xl flex flex-col items-center justify-center gap-1 transition-all duration-200 active:scale-90 ${sel ? 'bg-slate-900 text-white shadow-sm scale-[1.03]' : isToday ? 'bg-slate-100 text-slate-900 font-semibold' : 'text-slate-700 hover:bg-slate-50'}">
+            <span class="text-xs">${d}</span>
+            <span class="flex items-center gap-1 h-1.5">
+              ${info?.A ? `<span class="w-1.5 h-1.5 rounded-full ${sel ? 'bg-amber-300' : 'bg-amber-500'}"></span>` : ''}
+              ${info?.B ? `<span class="w-1.5 h-1.5 rounded-full ${sel ? 'bg-indigo-300' : 'bg-indigo-500'}"></span>` : ''}
+            </span>
+          </button>
+        `);
+      }
+
+      const dayRecs = visible.filter(h => h.date === state.selectedCalDate);
+
+      main.innerHTML = `
+        <div class="px-5 pt-5 pb-6 space-y-6 ${animCue.viewAnim || ''}">
+          <div class="flex items-center justify-between">
+            <h1 class="text-xl font-bold text-slate-900">${year}年${month}月</h1>
+            <div class="flex items-center gap-1">
+              <button id="cal-prev" class="p-2 rounded-full hover:bg-slate-100 active:scale-90 text-slate-600 transition"><i data-lucide="chevron-left" class="w-4 h-4"></i></button>
+              <button id="cal-today" class="text-xs font-medium px-2.5 py-1 rounded-full bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 transition">今天</button>
+              <button id="cal-next" class="p-2 rounded-full hover:bg-slate-100 active:scale-90 text-slate-600 transition"><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+            </div>
+          </div>
+
+          <div class="${animCue.calAnim || ''}">
+            <div class="grid grid-cols-7 text-center text-[11px] text-slate-400 mb-2">
+              <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+            </div>
+            <div class="grid grid-cols-7 gap-1">${cells.join('')}</div>
+            <div class="mt-3 flex items-center justify-end gap-3 text-[11px] text-slate-400">
+              <span class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>A班</span>
+              <span class="flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full bg-indigo-500"></span>B班</span>
+            </div>
+          </div>
+
+          <div class="pt-4 border-t border-slate-100 space-y-3 anim-view">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-semibold text-slate-500">${shortDate(state.selectedCalDate)} 交接记录</span>
+              <button id="cal-jump-day" class="text-xs font-semibold text-slate-900 hover:underline">回到该日 →</button>
+            </div>
+            ${dayRecs.length === 0 ? `<p class="text-xs text-slate-400 py-6 text-center">这一天暂无可见的交接记录</p>` : dayRecs.map((h, idx) => `
+              <div data-cal-ho="${h.id}" style="animation-delay:${idx * 40}ms" class="stagger-item cal-ho-row py-3 border-b border-slate-100 cursor-pointer hover:bg-slate-50 -mx-2 px-2 rounded-xl transition">
+                <div class="flex items-center justify-between text-xs mb-1">
+                  <span class="font-semibold text-slate-900">${h.shift}班 · ${esc(memberById(h.fromId).name)} → ${esc(memberById(h.toId).name)}</span>
+                  <span class="text-[11px] ${h.status === 'confirmed' ? 'text-emerald-600' : 'text-amber-600'}">${h.status === 'confirmed' ? '已确认' : h.sent ? '待确认' : '未发送'}</span>
+                </div>
+                <p class="text-xs text-slate-500 truncate">${esc(h.title || (h.items[0] ? h.items[0].text : '交接备忘'))}</p>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+
+      document.getElementById('cal-prev').addEventListener('click', () => {
+        const dt = new Date(year, month - 2, 1);
+        state.calendarMonth = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
+        animCue.viewAnim = '';
+        animCue.calAnim = 'anim-slide-left';
+        render();
+      });
+      document.getElementById('cal-next').addEventListener('click', () => {
+        const dt = new Date(year, month, 1);
+        state.calendarMonth = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}`;
+        animCue.viewAnim = '';
+        animCue.calAnim = 'anim-slide-right';
+        render();
+      });
+      document.getElementById('cal-today').addEventListener('click', () => {
+        state.calendarMonth = todayYMD.slice(0, 7);
+        state.selectedCalDate = todayYMD;
+        animCue.viewAnim = '';
+        animCue.calAnim = 'anim-view';
+        render();
+      });
+      main.querySelectorAll('.cal-cell').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.selectedCalDate = btn.dataset.cal;
+          animCue.viewAnim = '';
+          animCue.calAnim = '';
+          render();
+        });
+      });
+      document.getElementById('cal-jump-day').addEventListener('click', () => {
+        state.viewDate = state.selectedCalDate;
+        state.activeTab = 'home';
+        animCue.viewAnim = 'anim-slide-left';
+        render();
+      });
+      main.querySelectorAll('.cal-ho-row').forEach(row => {
+        row.addEventListener('click', () => {
+          const h = state.handovers.find(x => x.id === row.dataset.calHo);
+          if (!h) return;
+          state.viewDate = h.date;
+          if (h.fromId === u.id) {
+            state.homeSubTab = 'outgoing';
+            state.selectedOutgoingToId = h.toId;
+          } else {
+            state.homeSubTab = 'incoming';
+            state.selectedIncomingFromId = h.fromId;
+          }
+          state.activeTab = 'home';
+          animCue.viewAnim = 'anim-slide-left';
+          render();
+        });
+      });
+    }
+
+    // =========================================================================
+    // 9. Tab 3: Members & Responsibilities
+    // =========================================================================
+    function renderMembers(main) {
+      const u = me();
+      const adminMode = isAdmin(u);
+      const active = state.members.filter(m => m.status === 'active');
+      const pending = state.members.filter(m => m.status === 'pending_approval');
+
+      main.innerHTML = `
+        <div class="px-5 pt-5 pb-6 space-y-6 ${animCue.viewAnim || ''}">
+          <div class="flex items-center justify-between">
+            <div>
+              <h1 class="text-xl font-bold text-slate-900">小组成员</h1>
+              <p class="text-xs text-slate-400 mt-0.5">${active.length} 人在岗 · 默认一对一交接</p>
+            </div>
+            ${adminMode ? `<button id="btn-add-member" class="cta-btn text-xs font-semibold bg-slate-900 text-white px-3 py-1.5 rounded-full">+ 新增</button>` : ''}
+          </div>
+
+          ${adminMode && pending.length > 0 ? `
+            <div class="bg-amber-50 rounded-2xl p-3.5 space-y-2.5">
+              <div class="text-xs font-semibold text-amber-900">待审批加入 (${pending.length})</div>
+              ${pending.map(m => `
+                <div class="flex items-center justify-between bg-white rounded-xl px-3 py-2.5">
+                  <div>
+                    <div class="text-sm font-semibold text-slate-900">${esc(m.name)}</div>
+                    <div class="text-[11px] text-slate-400">工号 ${esc(m.username)}</div>
+                  </div>
+                  <button data-approve="${m.id}" class="approve-btn cta-btn text-xs font-semibold bg-slate-900 text-white px-3 py-1.5 rounded-full">通过</button>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+
+          <div class="divide-y divide-slate-100 border-t border-b border-slate-100">
+            ${active.map((m, idx) => `
+              <div style="animation-delay:${idx * 35}ms" class="stagger-item py-4 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0 flex-1">
+                  <span class="w-10 h-10 rounded-full ${m.color} text-white text-sm font-bold flex items-center justify-center shrink-0">${esc(m.name.slice(0, 1))}</span>
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5 flex-wrap">
+                      <span class="text-[15px] font-semibold text-slate-900">${esc(m.name)}</span>
+                      <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-600">${m.shift || 'A'}班</span>
+                      ${m.role === 'admin' ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-600">管理员</span>` : ''}
+                      ${u.partnerId === m.id ? `<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-medium">默认交接人</span>` : ''}
+                    </div>
+                    <p class="text-xs text-slate-400 mt-0.5 truncate">${esc(m.duty)}</p>
+                  </div>
+                </div>
+                ${m.id !== u.id ? `
+                  <button data-bind-partner="${m.id}" class="bind-partner-btn cta-btn text-xs font-medium px-3 py-1.5 rounded-full border border-slate-200 hover:bg-slate-900 hover:text-white hover:border-slate-900 transition shrink-0">
+                    ${u.partnerId === m.id ? '去交接' : '设为默认'}
+                  </button>
+                ` : `<span class="text-xs text-slate-300 shrink-0">我</span>`}
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `;
+
+      main.querySelectorAll('.bind-partner-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          u.partnerId = btn.dataset.bindPartner;
+          state.selectedOutgoingToId = u.partnerId;
+          state.homeSubTab = 'outgoing';
+          state.activeTab = 'home';
+          animCue.viewAnim = 'anim-slide-left';
+          save();
+          toast(`默认交接人已设为 ${memberById(u.partnerId).name}`, 'ok');
+          render();
+        });
+      });
+
+      main.querySelectorAll('.approve-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const m = memberById(btn.dataset.approve);
+          m.status = 'active';
+          m.duty = '组内轮班成员';
+          animCue.viewAnim = '';
+          save();
+          toast(`已通过 ${m.name} 加入小组`, 'ok');
+          render();
+        });
+      });
+
+      const addBtn = document.getElementById('btn-add-member');
+      if (addBtn) {
+        addBtn.addEventListener('click', () => {
+          openSheet(`
+            <div class="px-5 pt-4 pb-7 space-y-4">
+              <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto"></div>
+              <h3 class="text-base font-bold text-slate-900">新增成员账号</h3>
+              <input id="nm-name" type="text" placeholder="姓名" class="w-full text-sm px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:outline-none" />
+              <input id="nm-user" type="text" placeholder="登录工号 / 用户名" class="w-full text-sm px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:outline-none" />
+              <select id="nm-shift" class="w-full text-sm px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:outline-none">
+                <option value="A">A 班（白班）</option>
+                <option value="B">B 班（夜班）</option>
+              </select>
+              <input id="nm-duty" type="text" placeholder="职责说明" class="w-full text-sm px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:outline-none" />
+              <button id="nm-save" class="cta-btn w-full text-sm font-semibold bg-slate-900 text-white py-3 rounded-full">创建</button>
+            </div>
+          `);
+          document.getElementById('nm-save').addEventListener('click', () => {
+            const name = document.getElementById('nm-name').value.trim();
+            const username = document.getElementById('nm-user').value.trim();
+            const shift = document.getElementById('nm-shift').value;
+            const duty = document.getElementById('nm-duty').value.trim();
+            if (!name || !username) { toast('请填写姓名和工号'); return; }
+            const colors = ['bg-teal-600', 'bg-violet-600', 'bg-rose-600', 'bg-cyan-600'];
+            state.members.push({ id: 'u_' + Date.now(), username, name, role: 'member', status: 'active', shift, duty: duty || '轮班成员', partnerId: null, extraPartnerIds: [], color: colors[state.members.length % colors.length] });
+            animCue.viewAnim = '';
+            save();
+            closeSheet();
+            toast(`已创建成员 ${name}`, 'ok');
+            render();
+          });
+        });
+      }
+    }
+
+    // =========================================================================
+    // 10. Tab 4: Me / Backend Multi-Partner Config / Role Switch
+    // =========================================================================
+    function renderMe(main) {
+      const u = me();
+      const adminMode = isAdmin(u);
+      const activeUsers = state.members.filter(m => m.status === 'active');
+      const otherCandidates = activeUsers.filter(m => m.id !== u.id && m.id !== u.partnerId);
+
+      main.innerHTML = `
+        <div class="px-5 pt-5 pb-6 space-y-6 ${animCue.viewAnim || ''}">
+          <div class="flex items-center gap-3.5">
+            <span class="w-12 h-12 rounded-full ${u.color} text-white text-lg font-bold flex items-center justify-center">${esc(u.name.slice(0, 1))}</span>
+            <div>
+              <h1 class="text-xl font-bold text-slate-900">${esc(u.name)}</h1>
+              <p class="text-xs text-slate-400">工号 #${esc(u.username)} · ${u.shift || 'A'}班 · ${adminMode ? '管理员' : '普通员工'}</p>
+            </div>
+          </div>
+
+          <div class="space-y-2">
+            <div class="text-[11px] font-semibold text-slate-400">切换演示身份（体验普通员工 / 管理员视角）</div>
+            <div class="flex flex-wrap gap-2">
+              ${activeUsers.map(m => `
+                <button data-switch-user="${m.id}" class="switch-user-btn cta-btn text-xs px-3 py-1.5 rounded-full border transition ${m.id === u.id ? 'bg-slate-900 text-white border-slate-900 font-semibold' : 'bg-white text-slate-600 border-slate-200 hover:border-slate-400'}">
+                  ${esc(m.name)}·${m.shift}班${m.role === 'admin' ? '·管' : ''}
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="divide-y divide-slate-100 border-t border-b border-slate-100 text-sm">
+            <div class="py-3.5 flex items-center justify-between">
+              <span class="text-slate-700">我的固定班次</span>
+              <div class="inline-flex bg-slate-100 rounded-full p-0.5 text-xs">
+                <button data-my-shift="A" class="my-shift-btn px-3 py-1 rounded-full transition ${u.shift === 'A' ? 'bg-white text-slate-900 shadow-sm font-semibold' : 'text-slate-500'}">A 班</button>
+                <button data-my-shift="B" class="my-shift-btn px-3 py-1 rounded-full transition ${u.shift === 'B' ? 'bg-white text-slate-900 shadow-sm font-semibold' : 'text-slate-500'}">B 班</button>
+              </div>
+            </div>
+
+            <div class="py-3.5 space-y-2.5">
+              <div>
+                <div class="text-slate-800 font-medium">后台配置：额外可交接对象</div>
+                <div class="text-xs text-slate-400 mt-0.5">默认仅一对一交接（${esc(memberById(u.partnerId).name)}），勾选后可在「我交接的」顶部多出对应头像。</div>
+              </div>
+              <div class="flex flex-wrap gap-2">
+                ${otherCandidates.map(m => {
+                  const checked = (u.extraPartnerIds || []).includes(m.id);
+                  return `
+                    <button data-toggle-extra="${m.id}" class="toggle-extra-btn cta-btn text-xs px-3 py-1.5 rounded-full border transition ${checked ? 'bg-emerald-50 border-emerald-500 text-emerald-800 font-semibold' : 'bg-white border-slate-200 text-slate-600'}">
+                      ${checked ? '✓ ' : '+ '}${esc(m.name)}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+
+            <button id="btn-replay-onboarding" class="w-full py-3.5 flex items-center justify-between text-left">
+              <span class="text-slate-800">体验「首次使用选班次与交接人」</span>
+              <i data-lucide="chevron-right" class="w-4 h-4 text-slate-300"></i>
+            </button>
+
+            ${adminMode ? `
+              <div class="py-3.5 space-y-2">
+                <div class="text-xs text-slate-400">管理员 · 企微群机器人 Webhook</div>
+                <input id="me-wecom-input" type="url" value="${esc(state.team.wecomWebhookUrl)}" class="w-full text-xs font-mono bg-slate-50 rounded-xl px-3 py-2 focus:outline-none" />
+                <button id="me-wecom-test" class="text-xs font-medium text-sky-700 hover:underline">发送测试提醒</button>
+              </div>
+            ` : ''}
+
+            <button id="btn-reset-all" class="w-full py-3.5 flex items-center justify-between text-left text-rose-500">
+              <span>恢复默认演示数据</span>
+              <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+            </button>
+          </div>
+        </div>
+      `;
+
+      main.querySelectorAll('.switch-user-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.currentUserId = btn.dataset.switchUser;
+          state.showOnboarding = false;
+          const nextU = me();
+          state.selectedOutgoingToId = nextU.partnerId || '';
+          animCue.viewAnim = 'anim-view';
+          save();
+          toast(`已切换为 ${nextU.name}（${nextU.role === 'admin' ? '管理员' : '普通员工'}）`);
+          render();
+        });
+      });
+
+      main.querySelectorAll('.my-shift-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          u.shift = btn.dataset.myShift;
+          animCue.viewAnim = '';
+          save();
+          toast(`固定班次已修改为 ${u.shift}班`, 'ok');
+          render();
+        });
+      });
+
+      main.querySelectorAll('.toggle-extra-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const tid = btn.dataset.toggleExtra;
+          if (!u.extraPartnerIds) u.extraPartnerIds = [];
+          if (u.extraPartnerIds.includes(tid)) {
+            u.extraPartnerIds = u.extraPartnerIds.filter(x => x !== tid);
+          } else {
+            u.extraPartnerIds.push(tid);
+          }
+          animCue.viewAnim = '';
+          save();
+          toast('已更新可交接对象列表', 'ok');
+          render();
+        });
+      });
+
+      document.getElementById('btn-replay-onboarding').addEventListener('click', () => {
+        state.showOnboarding = true;
+        render();
+      });
+
+      if (adminMode) {
+        document.getElementById('me-wecom-test').addEventListener('click', () => {
+          state.team.wecomWebhookUrl = document.getElementById('me-wecom-input').value.trim();
+          save();
+          toast(`企微群机器人已推送：【${shortDate(todayYMD)} ${u.shift}班】提醒测试`, 'wecom');
+        });
+      }
+
+      document.getElementById('btn-reset-all').addEventListener('click', () => {
+        state = createInitialState();
+        animCue.viewAnim = 'anim-view';
+        save();
+        toast('已恢复默认演示数据');
+        render();
+      });
+    }
+
+    // =========================================================================
+    // 11. Global Render & Bottom Bar Wiring (With Directional Tab Transitions)
+    // =========================================================================
+    function render() {
+      const main = document.getElementById('app-main');
+      const bottomBar = document.getElementById('bottom-bar');
+
+      if (state.showOnboarding) {
+        renderOnboarding(main);
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
+
+      bottomBar.classList.remove('hidden');
+
+      const pendingCount = getMyPendingIncomingCount();
+      document.getElementById('dot-home-pending').classList.toggle('hidden', pendingCount === 0);
+
+      const approvalCount = isAdmin() ? state.members.filter(m => m.status === 'pending_approval').length : 0;
+      document.getElementById('dot-approval').classList.toggle('hidden', approvalCount === 0);
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        const active = btn.dataset.tab === state.activeTab;
+        const bounce = animCue.bouncedTab === btn.dataset.tab;
+        btn.className = `tab-btn flex flex-col items-center gap-1 py-1 text-[11px] transition-colors relative ${active ? 'text-slate-900 font-semibold' : 'text-slate-400 hover:text-slate-600 font-medium'}`;
+        const svg = btn.querySelector('svg, i');
+        if (svg) svg.classList.toggle('anim-tab-icon', bounce);
+      });
+
+      if (state.activeTab === 'home') renderHome(main);
+      if (state.activeTab === 'calendar') renderCalendar(main);
+      if (state.activeTab === 'members') renderMembers(main);
+      if (state.activeTab === 'me') renderMe(main);
+
+      // Clear ephemeral animation cues after render
+      animCue.viewAnim = '';
+      animCue.contentAnim = '';
+      animCue.calAnim = '';
+      animCue.justCheckedTodoId = null;
+      animCue.justConfirmedHandoverId = null;
+      animCue.justFlippedAvatarId = null;
+      animCue.bouncedTab = null;
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const nextTab = btn.dataset.tab;
+        if (nextTab === state.activeTab) return;
+        const oldIdx = TAB_ORDER.indexOf(state.activeTab);
+        const newIdx = TAB_ORDER.indexOf(nextTab);
+        animCue.viewAnim = newIdx > oldIdx ? 'anim-slide-right' : 'anim-slide-left';
+        animCue.bouncedTab = nextTab;
+        state.activeTab = nextTab;
+        save();
+        render();
+      });
+    });
+
+    document.getElementById('fab-add').addEventListener('click', () => openFullScreenEditor());
+
+    render();
+  </script>
+</body>
+</html>
