@@ -12,6 +12,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
   <script src="./config.js"></script>
+  <script src="./supabase-adapter.js"></script>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <style>
@@ -249,7 +250,6 @@
     // =========================================================================
     // 2. State Model & Animation Direction Tracking
     // =========================================================================
-    const STORE_KEY = 'minimal_handover_v4';
     const TAB_ORDER = ['home', 'calendar', 'members', 'me'];
     const todayYMD = getShiftDateNow();
     const prevYMD = offsetYMD(todayYMD, -1);
@@ -265,137 +265,141 @@
       bouncedTab: null
     };
 
-    function createInitialState() {
-      return {
-        currentUserId: 'u_chen',
-        activeTab: 'home',
-        homeSubTab: 'incoming',
-        selectedIncomingFromId: 'u_zhou',
-        selectedOutgoingToId: 'u_zhou',
-        showOnboarding: false,
-        viewDate: todayYMD,
-        calendarMonth: todayYMD.slice(0, 7),
-        selectedCalDate: todayYMD,
-        team: {
-          name: '值守小组',
-          inviteCode: 'TEAM-8291',
-          wecomWebhookUrl: 'https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=demo'
-        },
-        members: [
-          { id: 'u_lin', username: '10001', name: '林岚', role: 'admin', status: 'active', duty: '组长 · 统筹排班与异常处理', shift: 'A', partnerId: 'u_zhao', extraPartnerIds: ['u_chen', 'u_zhou'], color: 'bg-indigo-600' },
-          { id: 'u_chen', username: '10002', name: '陈默', role: 'member', status: 'active', duty: 'A 班白班值守 · 工单与客户跟进', shift: 'A', partnerId: 'u_zhou', extraPartnerIds: [], color: 'bg-emerald-600' },
-          { id: 'u_zhou', username: '10003', name: '周雨', role: 'member', status: 'active', duty: 'B 班夜班值守 · 告警巡检与复核', shift: 'B', partnerId: 'u_chen', extraPartnerIds: [], color: 'bg-sky-600' },
-          { id: 'u_zhao', username: '10004', name: '赵凯', role: 'member', status: 'active', duty: '设备巡检与备件支持', shift: 'B', partnerId: 'u_chen', extraPartnerIds: [], color: 'bg-amber-600' },
-          { id: 'u_sun', username: '10005', name: '孙悦', role: 'member', status: 'pending_approval', duty: '新成员（待审批）', shift: 'A', partnerId: null, extraPartnerIds: [], color: 'bg-slate-500' }
-        ],
-        handovers: [
-          {
-            id: 'ho_1',
-            fromId: 'u_zhou',
-            toId: 'u_chen',
-            date: todayYMD,
-            shift: 'B',
-            title: '夜班巡检异常与早班跟进',
-            sent: true,
-            status: 'pending',
-            confirmedAt: null,
-            updatedAt: new Date(Date.now() - 900000).toISOString(),
-            items: [
-              { id: 'it_1', type: 'main', text: '3 号机温控凌晨短暂告警已重启，早班需复测一次曲线', done: false },
-              { id: 'it_2', type: 'todo', text: '09:30 前回访华东王经理，确认昨夜补发单号', done: false },
-              { id: 'it_3', type: 'todo', text: '核对昨夜巡检签字表并拍照留档', done: true },
-              { id: 'it_4', type: 'todo', text: '检查 2 号通道例行维护通知单', done: false },
-              { id: 'it_5', type: 'memo', text: '昨夜 12 单常规工单已全部闭环，目前系统指标平稳。', done: false },
-              { id: 'it_6', type: 'memo', text: '备用读卡器已放回前台抽屉第二格。', done: false }
-            ]
-          },
-          {
-            id: 'ho_2',
-            fromId: 'u_zhao',
-            toId: 'u_chen',
-            date: todayYMD,
-            shift: 'B',
-            title: '备件库交接确认',
-            sent: true,
-            status: 'confirmed',
-            confirmedAt: new Date(Date.now() - 2400000).toISOString(),
-            updatedAt: new Date(Date.now() - 3600000).toISOString(),
-            items: [
-              { id: 'it_7', type: 'todo', text: '确认 B 区 2 号柜备用电源模块剩余 4 个', done: true },
-              { id: 'it_8', type: 'memo', text: '下周二供应商补货，届时直接签收入库即可。', done: false }
-            ]
-          },
-          {
-            id: 'ho_3',
-            fromId: 'u_lin',
-            toId: 'u_chen',
-            date: todayYMD,
-            shift: 'A',
-            title: '组长今日重点安排',
-            sent: true,
-            status: 'pending',
-            confirmedAt: null,
-            updatedAt: new Date(Date.now() - 1200000).toISOString(),
-            items: [
-              { id: 'it_9', type: 'main', text: '下午 14:00 客户方来访巡视，值班台保持整洁', done: false },
-              { id: 'it_10', type: 'todo', text: '13:30 前提前测试会议室大屏投屏', done: false },
-              { id: 'it_11', type: 'memo', text: '如有突发问题直接企微电话联系我。', done: false }
-            ]
-          },
-          {
-            id: 'ho_4',
-            fromId: 'u_chen',
-            toId: 'u_zhou',
-            date: todayYMD,
-            shift: 'A',
-            title: '白班工单收口与晚班注意事项',
-            sent: false,
-            status: 'draft',
-            confirmedAt: null,
-            updatedAt: new Date(Date.now() - 600000).toISOString(),
-            items: [
-              { id: 'it_12', type: 'todo', text: '21:00 维护开始前在企微群发停机提示', done: false },
-              { id: 'it_13', type: 'todo', text: '跟进华东客户反馈的日志导出需求', done: false },
-              { id: 'it_14', type: 'memo', text: '白班整体平稳，3 号机复测温度已恢复正常范围。', done: false }
-            ]
-          },
-          {
-            id: 'ho_5',
-            fromId: 'u_zhou',
-            toId: 'u_chen',
-            date: prevYMD,
-            shift: 'B',
-            title: '昨日夜班交接',
-            sent: true,
-            status: 'confirmed',
-            confirmedAt: new Date(Date.now() - 3600000 * 14).toISOString(),
-            updatedAt: new Date(Date.now() - 3600000 * 15).toISOString(),
-            items: [
-              { id: 'it_15', type: 'todo', text: '核查夜班 02:00 定时备份日志', done: true },
-              { id: 'it_16', type: 'memo', text: '昨夜无异常告警。', done: false }
-            ]
-          }
-        ]
-      };
+    const CFG = window.HANDOVER_CONFIG || {};
+    let api = null;
+    let unsubscribeRealtime = null;
+    let reloadTimer = null;
+    const imgCache = {};
+
+    const state = {
+      phase: 'loading',           // loading | config | auth | team | pending | app
+      authMode: 'login',          // login | register
+      teamMode: 'join',           // join | create
+      pendingStatus: null,
+      currentUserId: null,
+      activeTab: 'home',
+      homeSubTab: 'incoming',
+      selectedIncomingFromId: null,
+      selectedOutgoingToId: null,
+      showOnboarding: false,
+      viewDate: todayYMD,
+      calendarMonth: todayYMD.slice(0, 7),
+      selectedCalDate: todayYMD,
+      team: { id: null, name: '', inviteCode: '', wecomWebhookUrl: '' },
+      members: [],
+      handovers: []
+    };
+
+    // 数据统一保存在 Supabase，本地不再持久化
+    function save() {}
+
+    function errMsg(e) {
+      const m = (e && (e.message || e.error_description)) || String(e);
+      if (/Invalid login credentials/i.test(m)) return '工号或密码错误';
+      if (/already registered/i.test(m)) return '该工号已注册，请直接登录';
+      if (/Password should be/i.test(m)) return '密码至少 6 位';
+      return m;
     }
 
-    let state = null;
-    try {
-      const saved = localStorage.getItem(STORE_KEY);
-      state = saved ? JSON.parse(saved) : createInitialState();
-    } catch (e) {
-      state = createInitialState();
+    async function run(fn, okText) {
+      try {
+        const r = await fn();
+        if (okText) toast(okText, 'ok');
+        return r;
+      } catch (e) {
+        console.error(e);
+        toast(errMsg(e));
+        scheduleReload(0);
+        return undefined;
+      }
     }
 
-    function save() {
-      try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
+    async function loadWorkspace() {
+      const user = await api.getUser();
+      if (!user) {
+        state.phase = 'auth';
+        render();
+        return;
+      }
+      let ws;
+      try {
+        ws = await api.fetchWorkspace(user.id);
+      } catch (e) {
+        console.error(e);
+        toast('加载失败：' + errMsg(e));
+        return;
+      }
+      state.currentUserId = user.id;
+      if (!ws.myMember) {
+        state.phase = 'team';
+        render();
+        return;
+      }
+      if (ws.myMember.status !== 'active') {
+        state.phase = 'pending';
+        state.pendingStatus = ws.myMember.status;
+        state.members = ws.members;
+        render();
+        return;
+      }
+
+      ws.handovers.forEach(h => h.items.forEach(it => { if (it.path && imgCache[it.path]) it.img = imgCache[it.path]; }));
+      const missing = ws.handovers.filter(h => h.items.some(it => it.path && !it.img));
+      if (missing.length) {
+        await api.signImages(missing);
+        missing.forEach(h => h.items.forEach(it => { if (it.path && it.img) imgCache[it.path] = it.img; }));
+      }
+
+      state.team = ws.team;
+      state.members = ws.members;
+      state.handovers = ws.handovers;
+      const wasApp = state.phase === 'app';
+      state.phase = 'app';
+      if (!state.selectedOutgoingToId) state.selectedOutgoingToId = me().partnerId || null;
+      if (!unsubscribeRealtime) {
+        unsubscribeRealtime = api.subscribeRealtime(ws.team.id, () => scheduleReload(400));
+      }
+      if (!wasApp) animCue.viewAnim = 'anim-view';
+      else { animCue.viewAnim = ''; animCue.contentAnim = ''; }
+      render();
+    }
+
+    function scheduleReload(delay = 300) {
+      clearTimeout(reloadTimer);
+      reloadTimer = setTimeout(() => { if (api) loadWorkspace(); }, delay);
+    }
+
+    async function boot() {
+      if (!CFG.SUPABASE_URL || !CFG.SUPABASE_ANON_KEY || !window.supabase || !window.createSupabaseService) {
+        state.phase = 'config';
+        render();
+        return;
+      }
+      api = window.createSupabaseService(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY, CFG.SYNTHETIC_EMAIL_DOMAIN);
+      api.onAuthChange((event) => {
+        if (event === 'SIGNED_OUT') {
+          if (unsubscribeRealtime) { unsubscribeRealtime(); unsubscribeRealtime = null; }
+          state.phase = 'auth';
+          state.members = [];
+          state.handovers = [];
+          state.currentUserId = null;
+          state.selectedOutgoingToId = null;
+          state.selectedIncomingFromId = null;
+          render();
+        }
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && state.phase === 'app') scheduleReload(0);
+      });
+      await loadWorkspace();
     }
 
     // =========================================================================
     // 3. Helpers & Permission Rules
     // =========================================================================
     function me() {
-      return state.members.find(m => m.id === state.currentUserId) || state.members[0];
+      return state.members.find(m => m.id === state.currentUserId)
+        || { id: state.currentUserId, name: '我', username: '', duty: '', role: 'member', status: 'pending_approval', shift: null, partnerId: null, extraPartnerIds: [], color: 'bg-slate-500' };
     }
 
     function memberById(id) {
@@ -426,34 +430,20 @@
       return state.handovers.find(h => h.fromId === fromId && h.toId === toId && h.date === date) || null;
     }
 
-    function getOrCreateOutgoing(fromId, toId, date = state.viewDate) {
-      let h = findOutgoing(fromId, toId, date);
-      if (!h) {
-        const sender = memberById(fromId);
-        h = {
-          id: 'ho_' + Date.now(),
-          fromId,
-          toId,
-          date,
-          shift: sender.shift || 'A',
-          title: '',
-          sent: false,
-          status: 'draft',
-          confirmedAt: null,
-          updatedAt: new Date().toISOString(),
-          items: []
-        };
-        state.handovers.unshift(h);
-      }
-      return h;
-    }
-
     function canViewHandover(h, u = me()) {
       if (u.status !== 'active') return false;
       if (h.fromId === u.id) return true;
       if (!h.sent) return false;
       if (isAdmin(u)) return true;
       return h.toId === u.id;
+    }
+
+    function otherActiveMembers(u = me()) {
+      return state.members.filter(m => m.status === 'active' && m.id !== u.id);
+    }
+
+    function needsOnboarding(u = me()) {
+      return !u.shift || (!u.partnerId && otherActiveMembers(u).length > 0);
     }
 
     function getMyPendingIncomingCount() {
@@ -535,7 +525,7 @@
         main.innerHTML = `
           <div class="px-6 pt-10 pb-8 space-y-7 anim-view">
             <div class="space-y-1.5">
-              <p class="text-xs font-medium text-slate-400">首次使用设置</p>
+              <p class="text-xs font-medium text-slate-400">首次使用设置 · ${esc(state.team.name)}</p>
               <h1 class="text-2xl font-bold tracking-tight text-slate-900">选择你的班次与交接人</h1>
               <p class="text-xs text-slate-500 leading-relaxed">默认一对一交接；选定后以后直接进入交接，如需同时交接多人可在后台开启。</p>
             </div>
@@ -556,6 +546,11 @@
 
             <div class="space-y-2">
               <div class="text-xs font-semibold text-slate-500">2. 选择你的默认交接人</div>
+              ${others.length === 0 ? `
+                <div class="text-xs text-slate-500 bg-slate-50 rounded-2xl px-4 py-3 leading-relaxed">
+                  小组里暂时还没有其他在岗成员。把邀请码 <span class="font-mono font-bold text-slate-900">${esc(state.team.inviteCode)}</span> 发给同事注册加入，之后可在「成员」页设置默认交接人。
+                </div>
+              ` : ''}
               <div class="divide-y divide-slate-100 border-t border-b border-slate-100">
                 ${others.map(m => `
                   <button data-ob-partner="${m.id}" class="ob-partner-btn w-full py-3.5 flex items-center justify-between text-left transition">
@@ -589,16 +584,18 @@
         main.querySelectorAll('.ob-partner-btn').forEach(btn => {
           btn.addEventListener('click', () => { chosenPartner = btn.dataset.obPartner; paint(); });
         });
-        document.getElementById('ob-finish').addEventListener('click', () => {
-          if (!chosenShift || !chosenPartner) { toast('请先选择班次和交接人'); return; }
+        document.getElementById('ob-finish').addEventListener('click', async (e) => {
+          if (!chosenShift || (!chosenPartner && others.length > 0)) { toast('请先选择班次和交接人'); return; }
+          e.currentTarget.disabled = true;
+          const ok = await run(async () => { await api.updateMyProfile(u.rowId, { shift: chosenShift, partnerId: chosenPartner || null }); return true; });
+          if (!ok) return;
           u.shift = chosenShift;
-          u.partnerId = chosenPartner;
-          state.selectedOutgoingToId = chosenPartner;
+          u.partnerId = chosenPartner || null;
+          state.selectedOutgoingToId = chosenPartner || null;
           state.showOnboarding = false;
           state.activeTab = 'home';
           animCue.viewAnim = 'anim-view';
-          save();
-          toast(`已设置 ${chosenShift}班 · 默认交接人 ${memberById(chosenPartner).name}`, 'ok');
+          toast(chosenPartner ? `已设置 ${chosenShift}班 · 默认交接人 ${memberById(chosenPartner).name}` : `已设置 ${chosenShift}班`, 'ok');
           render();
         });
       }
@@ -629,7 +626,7 @@
 
     function renderHome(main) {
       const u = me();
-      if (!u.partnerId || !u.shift) {
+      if (needsOnboarding(u)) {
         state.showOnboarding = true;
         renderOnboarding(main);
         return;
@@ -656,7 +653,7 @@
 
       const activePartner = state.homeSubTab === 'incoming'
         ? (activeHandover ? memberById(activeHandover.fromId) : null)
-        : memberById(state.selectedOutgoingToId);
+        : (state.selectedOutgoingToId && outgoingTargets.includes(state.selectedOutgoingToId) ? memberById(state.selectedOutgoingToId) : null);
 
       const items = activeHandover ? activeHandover.items : [];
       const isOutgoing = state.homeSubTab === 'outgoing';
@@ -705,7 +702,9 @@
               ` : `
                 <div class="py-3 text-center text-xs text-slate-400">今日暂无同事向你发起交接</div>
               `
-            ) : `
+            ) : outgoingTargets.length === 0 ? `
+              <div class="py-3 text-center text-xs text-slate-400">暂无可交接对象，请在「成员」页设置默认交接人</div>
+            ` : `
               <div class="flex items-center gap-5 overflow-x-auto no-scrollbar py-1 px-1">
                 ${outgoingTargets.map(tid => {
                   const target = memberById(tid);
@@ -843,6 +842,7 @@
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
           if (!activeHandover) return;
+          if (activeHandover.fromId !== u.id && activeHandover.toId !== u.id) { toast('管理员只读，不能勾选他人交接'); return; }
           const it = activeHandover.items.find(x => x.id === btn.dataset.toggleTodo);
           if (!it) return;
           it.done = !it.done;
@@ -850,8 +850,8 @@
           animCue.contentAnim = '';
           animCue.justCheckedTodoId = it.id;
           activeHandover.updatedAt = new Date().toISOString();
-          save();
           render();
+          run(() => api.toggleTodo(it.id, it.done));
         });
       });
 
@@ -866,14 +866,17 @@
       // Bind Incoming "确认" CTA with badge flip + pill pop
       const confirmBtn = document.getElementById('btn-confirm-incoming');
       if (confirmBtn && activeHandover) {
-        confirmBtn.addEventListener('click', () => {
+        confirmBtn.addEventListener('click', async () => {
+          if (activeHandover.toId !== u.id) { toast('只有接收人本人可以确认'); return; }
+          confirmBtn.disabled = true;
+          const confirmedAt = await run(() => api.confirmHandover(activeHandover.id));
+          if (!confirmedAt) { confirmBtn.disabled = false; return; }
           activeHandover.status = 'confirmed';
-          activeHandover.confirmedAt = new Date().toISOString();
+          activeHandover.confirmedAt = confirmedAt;
           animCue.viewAnim = '';
           animCue.contentAnim = '';
           animCue.justConfirmedHandoverId = activeHandover.id;
           animCue.justFlippedAvatarId = activeHandover.fromId;
-          save();
           toast(`已确认 ${memberById(activeHandover.fromId).name} 的交接`, 'ok');
           render();
         });
@@ -882,22 +885,30 @@
       // Bind Outgoing Green "发送交接人 XXX" CTA
       const sendBtn = document.getElementById('btn-send-outgoing');
       if (sendBtn && activePartner) {
-        sendBtn.addEventListener('click', () => {
+        sendBtn.addEventListener('click', async () => {
           const ho = findOutgoing(u.id, activePartner.id, state.viewDate);
           if (!ho || ho.items.length === 0) {
             openFullScreenEditor();
             return;
           }
-          const wasConfirmed = ho.status === 'confirmed';
+          if (ho.status === 'confirmed') { toast(`${activePartner.name} 已确认；如需补充请先编辑内容`); return; }
+          sendBtn.disabled = true;
+          const status = await run(() => api.sendHandover(ho.id, ho.status));
+          if (!status) { sendBtn.disabled = false; return; }
           ho.sent = true;
-          ho.status = wasConfirmed ? 'updated_pending' : 'pending';
+          ho.status = status;
           ho.updatedAt = new Date().toISOString();
           animCue.viewAnim = '';
           animCue.contentAnim = '';
           animCue.justFlippedAvatarId = activePartner.id;
-          save();
-          toast(`已发送给 ${activePartner.name}，企微群已 @提醒`, 'wecom');
           render();
+          try {
+            const r = await api.notifyHandover(ho.id);
+            if (r && r.ok) toast(`已发送给 ${activePartner.name}，企微群已 @提醒`, 'wecom');
+            else toast(`已发送给 ${activePartner.name}${r && r.skipped ? '（未配置企微提醒）' : '（企微提醒失败）'}`);
+          } catch (e) {
+            toast(`已发送给 ${activePartner.name}（企微提醒失败：${errMsg(e)}）`);
+          }
         });
       }
     }
@@ -907,15 +918,17 @@
     // =========================================================================
     function openFullScreenEditor() {
       const u = me();
-      if (!u.partnerId || !u.shift) { state.showOnboarding = true; render(); return; }
+      if (needsOnboarding(u)) { state.showOnboarding = true; render(); return; }
+      const targets = getOutgoingTargets(u);
+      if (targets.length === 0) { toast('暂无可交接对象，请先在「成员」页设置默认交接人'); return; }
 
-      const targetId = state.selectedOutgoingToId || u.partnerId;
+      const targetId = targets.includes(state.selectedOutgoingToId) ? state.selectedOutgoingToId : targets[0];
       const target = memberById(targetId);
       const existing = findOutgoing(u.id, targetId, state.viewDate);
 
       let draftTitle = existing ? (existing.title || '') : '';
       let draftBlocks = existing && existing.items.length > 0
-        ? JSON.parse(JSON.stringify(existing.items))
+        ? existing.items.map(it => ({ ...it, persisted: true }))
         : [{ id: 'b_' + Date.now(), type: 'memo', text: '', done: false }];
       let newestBlockId = null;
 
@@ -1074,30 +1087,44 @@
         document.getElementById('tb-add-img').addEventListener('change', (e) => {
           const file = e.target.files[0];
           if (!file) return;
-          const reader = new FileReader();
-          reader.onload = () => {
-            const imgId = 'b_' + Date.now();
-            newestBlockId = imgId;
-            draftBlocks.push({ id: imgId, type: 'image', img: reader.result, text: '', done: false });
-            draftBlocks.push({ id: 'b_' + (Date.now() + 1), type: 'memo', text: '', done: false });
-            renderEditor();
-          };
-          reader.readAsDataURL(file);
+          if (file.size > 10 * 1024 * 1024) { toast('图片不能超过 10MB'); return; }
+          const imgId = 'b_' + Date.now();
+          newestBlockId = imgId;
+          draftBlocks.push({ id: imgId, type: 'image', img: URL.createObjectURL(file), file, text: '', done: false });
+          draftBlocks.push({ id: 'b_' + (Date.now() + 1), type: 'memo', text: '', done: false });
+          renderEditor();
         });
 
         document.getElementById('fe-back').addEventListener('click', () => closeEditorAnimated());
 
-        document.getElementById('fe-done').addEventListener('click', () => {
-          const clean = draftBlocks.filter(b => (b.text && b.text.trim()) || b.img);
+        document.getElementById('fe-done').addEventListener('click', async (ev) => {
+          const clean = draftBlocks.filter(b => (b.text && b.text.trim()) || b.img || b.path);
           if (clean.length === 0 && !draftTitle.trim()) {
             closeEditorAnimated();
             return;
           }
-          const ho = getOrCreateOutgoing(u.id, targetId, state.viewDate);
-          ho.title = draftTitle.trim();
-          ho.items = clean;
-          ho.updatedAt = new Date().toISOString();
-          save();
+          const doneBtn = ev.currentTarget;
+          doneBtn.disabled = true;
+          doneBtn.textContent = '保存中…';
+          const cur = findOutgoing(u.id, targetId, state.viewDate);
+          const savedId = await run(() => api.saveHandover({
+            teamId: state.team.id,
+            handoverId: cur ? cur.id : null,
+            fromId: u.id,
+            toId: targetId,
+            date: state.viewDate,
+            shift: u.shift,
+            title: draftTitle.trim(),
+            prevTitle: cur ? cur.title : '',
+            blocks: clean,
+            existingItems: cur ? cur.items : []
+          }));
+          if (!savedId) {
+            doneBtn.disabled = false;
+            doneBtn.textContent = '完成';
+            return;
+          }
+          scheduleReload(0);
           closeEditorAnimated(() => {
             state.activeTab = 'home';
             state.homeSubTab = 'outgoing';
@@ -1105,7 +1132,7 @@
             animCue.viewAnim = '';
             animCue.contentAnim = 'anim-view';
             render();
-            toast('内容已暂存，点击下方绿色按钮即可发送交接');
+            toast(cur && cur.sent ? '内容已更新，点击下方绿色按钮重新发送提醒' : '内容已保存，点击下方绿色按钮即可发送交接');
           });
         });
 
@@ -1269,7 +1296,7 @@
               <h1 class="text-xl font-bold text-slate-900">小组成员</h1>
               <p class="text-xs text-slate-400 mt-0.5">${active.length} 人在岗 · 默认一对一交接</p>
             </div>
-            ${adminMode ? `<button id="btn-add-member" class="cta-btn text-xs font-semibold bg-slate-900 text-white px-3 py-1.5 rounded-full">+ 新增</button>` : ''}
+            <button id="btn-add-member" class="cta-btn text-xs font-semibold bg-slate-900 text-white px-3 py-1.5 rounded-full">+ 邀请</button>
           </div>
 
           ${adminMode && pending.length > 0 ? `
@@ -1290,7 +1317,7 @@
           <div class="divide-y divide-slate-100 border-t border-b border-slate-100">
             ${active.map((m, idx) => `
               <div style="animation-delay:${idx * 35}ms" class="stagger-item py-4 flex items-center justify-between gap-3">
-                <div class="flex items-center gap-3 min-w-0 flex-1">
+                <div ${adminMode ? `data-manage-member="${m.id}"` : ''} class="${adminMode ? 'manage-member-tap cursor-pointer' : ''} flex items-center gap-3 min-w-0 flex-1">
                   <span class="w-10 h-10 rounded-full ${m.color} text-white text-sm font-bold flex items-center justify-center shrink-0">${esc(m.name.slice(0, 1))}</span>
                   <div class="min-w-0">
                     <div class="flex items-center gap-1.5 flex-wrap">
@@ -1314,63 +1341,119 @@
       `;
 
       main.querySelectorAll('.bind-partner-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          u.partnerId = btn.dataset.bindPartner;
-          state.selectedOutgoingToId = u.partnerId;
+        btn.addEventListener('click', async () => {
+          const pid = btn.dataset.bindPartner;
+          if (u.partnerId !== pid) {
+            const ok = await run(async () => { await api.updateMyProfile(u.rowId, { partnerId: pid }); return true; });
+            if (!ok) return;
+            u.partnerId = pid;
+            toast(`默认交接人已设为 ${memberById(pid).name}`, 'ok');
+          }
+          state.selectedOutgoingToId = pid;
           state.homeSubTab = 'outgoing';
           state.activeTab = 'home';
           animCue.viewAnim = 'anim-slide-left';
-          save();
-          toast(`默认交接人已设为 ${memberById(u.partnerId).name}`, 'ok');
           render();
         });
       });
 
       main.querySelectorAll('.approve-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
+        btn.addEventListener('click', async () => {
           const m = memberById(btn.dataset.approve);
+          btn.disabled = true;
+          const ok = await run(async () => { await api.adminUpdateMember(m.rowId, { status: 'active' }); return true; });
+          if (!ok) return;
           m.status = 'active';
-          m.duty = '组内轮班成员';
           animCue.viewAnim = '';
-          save();
           toast(`已通过 ${m.name} 加入小组`, 'ok');
           render();
         });
       });
 
-      const addBtn = document.getElementById('btn-add-member');
-      if (addBtn) {
-        addBtn.addEventListener('click', () => {
-          openSheet(`
-            <div class="px-5 pt-4 pb-7 space-y-4">
-              <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto"></div>
-              <h3 class="text-base font-bold text-slate-900">新增成员账号</h3>
-              <input id="nm-name" type="text" placeholder="姓名" class="w-full text-sm px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:outline-none" />
-              <input id="nm-user" type="text" placeholder="登录工号 / 用户名" class="w-full text-sm px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:outline-none" />
-              <select id="nm-shift" class="w-full text-sm px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:outline-none">
-                <option value="A">A 班（白班）</option>
-                <option value="B">B 班（夜班）</option>
-              </select>
-              <input id="nm-duty" type="text" placeholder="职责说明" class="w-full text-sm px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:outline-none" />
-              <button id="nm-save" class="cta-btn w-full text-sm font-semibold bg-slate-900 text-white py-3 rounded-full">创建</button>
+      main.querySelectorAll('.manage-member-tap').forEach(el => {
+        el.addEventListener('click', () => openManageMemberSheet(memberById(el.dataset.manageMember)));
+      });
+
+      document.getElementById('btn-add-member').addEventListener('click', () => {
+        openSheet(`
+          <div class="px-5 pt-4 pb-7 space-y-4">
+            <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto"></div>
+            <h3 class="text-base font-bold text-slate-900">邀请同事加入</h3>
+            <p class="text-xs text-slate-500 leading-relaxed">把链接和邀请码发到企微群，同事用自己的工号注册后输入邀请码即可加入${state.team.requireApproval ? '，管理员审批通过后生效' : ''}。</p>
+            <div class="bg-slate-50 rounded-2xl py-5 text-center">
+              <div class="text-[11px] text-slate-400">邀请码</div>
+              <div class="text-2xl font-bold font-mono tracking-wider text-slate-900 mt-1">${esc(state.team.inviteCode)}</div>
             </div>
-          `);
-          document.getElementById('nm-save').addEventListener('click', () => {
-            const name = document.getElementById('nm-name').value.trim();
-            const username = document.getElementById('nm-user').value.trim();
-            const shift = document.getElementById('nm-shift').value;
-            const duty = document.getElementById('nm-duty').value.trim();
-            if (!name || !username) { toast('请填写姓名和工号'); return; }
-            const colors = ['bg-teal-600', 'bg-violet-600', 'bg-rose-600', 'bg-cyan-600'];
-            state.members.push({ id: 'u_' + Date.now(), username, name, role: 'member', status: 'active', shift, duty: duty || '轮班成员', partnerId: null, extraPartnerIds: [], color: colors[state.members.length % colors.length] });
-            animCue.viewAnim = '';
-            save();
-            closeSheet();
-            toast(`已创建成员 ${name}`, 'ok');
-            render();
+            <button id="inv-copy" class="cta-btn w-full text-sm font-semibold bg-slate-900 text-white py-3 rounded-full">复制邀请信息</button>
+          </div>
+        `);
+        document.getElementById('inv-copy').addEventListener('click', async () => {
+          const text = `加入「${state.team.name}」班次交接：${location.origin}\n注册后输入邀请码：${state.team.inviteCode}`;
+          try { await navigator.clipboard.writeText(text); toast('已复制，可直接粘贴到企微群', 'ok'); }
+          catch (e) { toast('复制失败，请手动记下邀请码'); }
+        });
+      });
+    }
+
+    // 管理员：设置成员额外交接对象 / 重置密码
+    function openManageMemberSheet(m) {
+      const u = me();
+      if (!isAdmin(u) || !m) return;
+      let extras = [...(m.extraPartnerIds || [])];
+      const candidates = state.members.filter(x => x.status === 'active' && x.id !== m.id && x.id !== m.partnerId);
+
+      function paint() {
+        openSheet(`
+          <div class="px-5 pt-4 pb-7 space-y-4 overflow-y-auto">
+            <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto"></div>
+            <div>
+              <h3 class="text-base font-bold text-slate-900">${esc(m.name)}</h3>
+              <p class="text-xs text-slate-400">工号 ${esc(m.username)} · ${m.shift || '未设'}班 · 默认交接人 ${m.partnerId ? esc(memberById(m.partnerId).name) : '未设置'}</p>
+            </div>
+            <div class="space-y-2">
+              <div class="text-xs font-semibold text-slate-500">额外可交接对象（默认一对一，可按需开启多人）</div>
+              <div class="flex flex-wrap gap-2">
+                ${candidates.length ? candidates.map(c => {
+                  const on = extras.includes(c.id);
+                  return `<button data-mx="${c.id}" class="mx-btn cta-btn text-xs px-3 py-1.5 rounded-full border transition ${on ? 'bg-emerald-50 border-emerald-500 text-emerald-800 font-semibold' : 'bg-white border-slate-200 text-slate-600'}">${on ? '✓ ' : '+ '}${esc(c.name)}</button>`;
+                }).join('') : '<span class="text-xs text-slate-400">暂无其他成员</span>'}
+              </div>
+              <button id="mx-save" class="cta-btn w-full text-sm font-semibold bg-slate-900 text-white py-2.5 rounded-full">保存交接对象</button>
+            </div>
+            ${m.id !== u.id ? `
+              <div class="space-y-2 pt-2 border-t border-slate-100">
+                <div class="text-xs font-semibold text-slate-500">重置登录密码</div>
+                <input id="mx-pwd" type="text" placeholder="新密码（至少 6 位）" class="w-full text-sm px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:outline-none" />
+                <button id="mx-reset" class="cta-btn w-full text-sm font-semibold border border-rose-200 text-rose-600 py-2.5 rounded-full">重置密码</button>
+              </div>
+            ` : ''}
+          </div>
+        `);
+        document.querySelectorAll('.mx-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const id = btn.dataset.mx;
+            extras = extras.includes(id) ? extras.filter(x => x !== id) : [...extras, id];
+            paint();
           });
         });
+        document.getElementById('mx-save').addEventListener('click', async () => {
+          const ok = await run(async () => { await api.adminUpdateMember(m.rowId, { extraPartnerIds: extras }); return true; }, '已更新可交接对象');
+          if (!ok) return;
+          m.extraPartnerIds = extras;
+          closeSheet();
+          render();
+        });
+        const resetBtn = document.getElementById('mx-reset');
+        if (resetBtn) {
+          resetBtn.addEventListener('click', async () => {
+            const pwd = document.getElementById('mx-pwd').value.trim();
+            if (pwd.length < 6) { toast('新密码至少 6 位'); return; }
+            const ok = await run(async () => { await api.adminResetPassword(state.team.id, m.id, pwd); return true; }, `已重置 ${m.name} 的密码`);
+            if (ok) closeSheet();
+          });
+        }
       }
+      paint();
     }
 
     // =========================================================================
@@ -1379,8 +1462,7 @@
     function renderMe(main) {
       const u = me();
       const adminMode = isAdmin(u);
-      const activeUsers = state.members.filter(m => m.status === 'active');
-      const otherCandidates = activeUsers.filter(m => m.id !== u.id && m.id !== u.partnerId);
+      const extraNames = (u.extraPartnerIds || []).map(id => memberById(id)).filter(m => m.status === 'active').map(m => m.name);
 
       main.innerHTML = `
         <div class="px-5 pt-5 pb-6 space-y-6 ${animCue.viewAnim || ''}">
@@ -1388,18 +1470,7 @@
             <span class="w-12 h-12 rounded-full ${u.color} text-white text-lg font-bold flex items-center justify-center">${esc(u.name.slice(0, 1))}</span>
             <div>
               <h1 class="text-xl font-bold text-slate-900">${esc(u.name)}</h1>
-              <p class="text-xs text-slate-400">工号 #${esc(u.username)} · ${u.shift || 'A'}班 · ${adminMode ? '管理员' : '普通员工'}</p>
-            </div>
-          </div>
-
-          <div class="space-y-2">
-            <div class="text-[11px] font-semibold text-slate-400">切换演示身份（体验普通员工 / 管理员视角）</div>
-            <div class="flex flex-wrap gap-2">
-              ${activeUsers.map(m => `
-                <button data-switch-user="${m.id}" class="switch-user-btn cta-btn text-xs px-3 py-1.5 rounded-full border transition ${m.id === u.id ? 'bg-slate-900 text-white border-slate-900 font-semibold' : 'bg-white text-slate-600 border-slate-200 hover:border-slate-400'}">
-                  ${esc(m.name)}·${m.shift}班${m.role === 'admin' ? '·管' : ''}
-                </button>
-              `).join('')}
+              <p class="text-xs text-slate-400">工号 #${esc(u.username)} · ${u.shift || '未设'}班 · ${adminMode ? '管理员' : '普通员工'} · ${esc(state.team.name)}</p>
             </div>
           </div>
 
@@ -1412,81 +1483,66 @@
               </div>
             </div>
 
-            <div class="py-3.5 space-y-2.5">
-              <div>
-                <div class="text-slate-800 font-medium">后台配置：额外可交接对象</div>
-                <div class="text-xs text-slate-400 mt-0.5">默认仅一对一交接（${esc(memberById(u.partnerId).name)}），勾选后可在「我交接的」顶部多出对应头像。</div>
-              </div>
-              <div class="flex flex-wrap gap-2">
-                ${otherCandidates.map(m => {
-                  const checked = (u.extraPartnerIds || []).includes(m.id);
-                  return `
-                    <button data-toggle-extra="${m.id}" class="toggle-extra-btn cta-btn text-xs px-3 py-1.5 rounded-full border transition ${checked ? 'bg-emerald-50 border-emerald-500 text-emerald-800 font-semibold' : 'bg-white border-slate-200 text-slate-600'}">
-                      ${checked ? '✓ ' : '+ '}${esc(m.name)}
-                    </button>
-                  `;
-                }).join('')}
+            <div class="py-3.5">
+              <div class="text-slate-800 font-medium">可交接对象</div>
+              <div class="text-xs text-slate-400 mt-0.5">默认交接人：${u.partnerId ? esc(memberById(u.partnerId).name) : '未设置'}${extraNames.length ? ` · 额外：${esc(extraNames.join('、'))}` : ''}</div>
+              <div class="text-[11px] text-slate-300 mt-1">${adminMode ? '在「成员」页点击成员头像可开启额外交接对象' : '如需同时交接多人，请联系管理员在后台开启'}</div>
+            </div>
+
+            <div class="py-3.5 space-y-2">
+              <div class="text-slate-800 font-medium">企微 @提醒手机号</div>
+              <div class="flex gap-2">
+                <input id="me-mobile" type="tel" value="${esc(u.wecomMobile)}" placeholder="企业微信绑定的手机号（选填）" class="flex-1 text-xs bg-slate-50 rounded-xl px-3 py-2 focus:outline-none" />
+                <button id="me-mobile-save" class="text-xs font-semibold text-slate-900 px-2">保存</button>
               </div>
             </div>
 
             <button id="btn-replay-onboarding" class="w-full py-3.5 flex items-center justify-between text-left">
-              <span class="text-slate-800">体验「首次使用选班次与交接人」</span>
+              <span class="text-slate-800">重新选择班次与默认交接人</span>
               <i data-lucide="chevron-right" class="w-4 h-4 text-slate-300"></i>
             </button>
 
             ${adminMode ? `
               <div class="py-3.5 space-y-2">
-                <div class="text-xs text-slate-400">管理员 · 企微群机器人 Webhook</div>
-                <input id="me-wecom-input" type="url" value="${esc(state.team.wecomWebhookUrl)}" class="w-full text-xs font-mono bg-slate-50 rounded-xl px-3 py-2 focus:outline-none" />
-                <button id="me-wecom-test" class="text-xs font-medium text-sky-700 hover:underline">发送测试提醒</button>
+                <div class="text-xs text-slate-400">管理员 · 企微群机器人 Webhook（仅管理员可见）</div>
+                <input id="me-wecom-input" type="url" value="${esc(state.team.wecomWebhookUrl)}" placeholder="https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=..." class="w-full text-xs font-mono bg-slate-50 rounded-xl px-3 py-2 focus:outline-none" />
+                <div class="flex gap-4">
+                  <button id="me-wecom-save" class="text-xs font-medium text-slate-900 hover:underline">保存</button>
+                  <button id="me-wecom-test" class="text-xs font-medium text-sky-700 hover:underline">发送测试提醒</button>
+                </div>
+              </div>
+              <div class="py-3.5 flex items-center justify-between">
+                <span class="text-slate-700">小组邀请码</span>
+                <span class="font-mono font-semibold text-slate-900">${esc(state.team.inviteCode)}</span>
               </div>
             ` : ''}
 
-            <button id="btn-reset-all" class="w-full py-3.5 flex items-center justify-between text-left text-rose-500">
-              <span>恢复默认演示数据</span>
-              <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+            <button id="btn-logout" class="w-full py-3.5 flex items-center justify-between text-left text-rose-500">
+              <span>退出登录</span>
+              <i data-lucide="log-out" class="w-4 h-4"></i>
             </button>
           </div>
         </div>
       `;
 
-      main.querySelectorAll('.switch-user-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.currentUserId = btn.dataset.switchUser;
-          state.showOnboarding = false;
-          const nextU = me();
-          state.selectedOutgoingToId = nextU.partnerId || '';
-          animCue.viewAnim = 'anim-view';
-          save();
-          toast(`已切换为 ${nextU.name}（${nextU.role === 'admin' ? '管理员' : '普通员工'}）`);
-          render();
-        });
-      });
-
       main.querySelectorAll('.my-shift-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          u.shift = btn.dataset.myShift;
+        btn.addEventListener('click', async () => {
+          const shift = btn.dataset.myShift;
+          if (shift === u.shift) return;
+          const ok = await run(async () => { await api.updateMyProfile(u.rowId, { shift }); return true; });
+          if (!ok) return;
+          u.shift = shift;
           animCue.viewAnim = '';
-          save();
           toast(`固定班次已修改为 ${u.shift}班`, 'ok');
           render();
         });
       });
 
-      main.querySelectorAll('.toggle-extra-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const tid = btn.dataset.toggleExtra;
-          if (!u.extraPartnerIds) u.extraPartnerIds = [];
-          if (u.extraPartnerIds.includes(tid)) {
-            u.extraPartnerIds = u.extraPartnerIds.filter(x => x !== tid);
-          } else {
-            u.extraPartnerIds.push(tid);
-          }
-          animCue.viewAnim = '';
-          save();
-          toast('已更新可交接对象列表', 'ok');
-          render();
-        });
+      document.getElementById('me-mobile-save').addEventListener('click', async () => {
+        const v = document.getElementById('me-mobile').value.trim();
+        if (v && !/^1\d{10}$/.test(v)) { toast('请输入 11 位手机号'); return; }
+        const ok = await run(async () => { await api.updateMyProfile(u.rowId, { wecomMobile: v }); return true; }, '已保存');
+        if (ok) u.wecomMobile = v;
       });
 
       document.getElementById('btn-replay-onboarding').addEventListener('click', () => {
@@ -1495,20 +1551,144 @@
       });
 
       if (adminMode) {
-        document.getElementById('me-wecom-test').addEventListener('click', () => {
-          state.team.wecomWebhookUrl = document.getElementById('me-wecom-input').value.trim();
-          save();
-          toast(`企微群机器人已推送：【${shortDate(todayYMD)} ${u.shift}班】提醒测试`, 'wecom');
+        document.getElementById('me-wecom-save').addEventListener('click', async () => {
+          const v = document.getElementById('me-wecom-input').value.trim();
+          if (v && !/^https:\/\/qyapi\.weixin\.qq\.com\//.test(v)) { toast('请填写企业微信机器人 Webhook 地址'); return; }
+          const ok = await run(async () => { await api.saveWebhook(state.team.id, v); return true; }, '已保存 Webhook');
+          if (ok) state.team.wecomWebhookUrl = v;
+        });
+        document.getElementById('me-wecom-test').addEventListener('click', async () => {
+          const r = await run(() => api.testWecom(state.team.id));
+          if (!r) return;
+          if (r.ok) toast('企微群机器人测试提醒已推送', 'wecom');
+          else toast(r.skipped || `推送失败：${(r.wecom && r.wecom.errmsg) || '未知错误'}`);
         });
       }
 
-      document.getElementById('btn-reset-all').addEventListener('click', () => {
-        state = createInitialState();
-        animCue.viewAnim = 'anim-view';
-        save();
-        toast('已恢复默认演示数据');
-        render();
-      });
+      document.getElementById('btn-logout').addEventListener('click', () => run(() => api.signOut()));
+    }
+
+    // =========================================================================
+    // 10b. Auth / Team Setup / Pending Screens
+    // =========================================================================
+    function renderGate(main) {
+      document.getElementById('bottom-bar').classList.add('hidden');
+      const INPUT = 'w-full text-sm px-3.5 py-3 rounded-xl bg-slate-50 border border-slate-200 focus:outline-none focus:border-slate-400 transition';
+
+      if (state.phase === 'loading') {
+        main.innerHTML = `<div class="h-full flex items-center justify-center py-40 text-xs text-slate-400 anim-view">加载中…</div>`;
+        return;
+      }
+
+      if (state.phase === 'config') {
+        main.innerHTML = `
+          <div class="px-6 pt-16 space-y-3 anim-view">
+            <h1 class="text-2xl font-bold text-slate-900">尚未完成配置</h1>
+            <p class="text-sm text-slate-500 leading-relaxed">请在 <span class="font-mono">web/config.js</span> 中填写 Supabase 的 <span class="font-mono">SUPABASE_URL</span> 与 <span class="font-mono">SUPABASE_ANON_KEY</span>，提交后 Vercel 会自动重新部署。</p>
+            <p class="text-xs text-slate-400">若已填写仍看到此页，可能是网络无法加载 Supabase SDK，请刷新重试。</p>
+          </div>`;
+        return;
+      }
+
+      if (state.phase === 'auth') {
+        const isReg = state.authMode === 'register';
+        main.innerHTML = `
+          <div class="px-6 pt-16 pb-8 space-y-7 anim-view">
+            <div class="space-y-1.5">
+              <p class="text-xs font-medium text-slate-400">班次交接备忘</p>
+              <h1 class="text-2xl font-bold tracking-tight text-slate-900">${isReg ? '注册账号' : '登录'}</h1>
+            </div>
+            <form id="auth-form" class="space-y-3">
+              <input id="au-user" autocomplete="username" inputmode="text" placeholder="工号" class="${INPUT}" />
+              <input id="au-pwd" type="password" autocomplete="${isReg ? 'new-password' : 'current-password'}" placeholder="${isReg ? '设置密码（至少 6 位）' : '密码'}" class="${INPUT}" />
+              ${isReg ? `<input id="au-pwd2" type="password" autocomplete="new-password" placeholder="再次输入密码" class="${INPUT}" />` : ''}
+              <button id="au-submit" type="submit" class="cta-btn w-full py-3.5 rounded-full bg-slate-900 text-white text-sm font-semibold">${isReg ? '注册并登录' : '登录'}</button>
+            </form>
+            <button id="au-switch" class="w-full text-center text-xs text-slate-500">${isReg ? '已有账号？去登录' : '第一次使用？注册账号'}</button>
+          </div>`;
+        document.getElementById('au-switch').addEventListener('click', () => {
+          state.authMode = isReg ? 'login' : 'register';
+          render();
+        });
+        document.getElementById('auth-form').addEventListener('submit', async (e) => {
+          e.preventDefault();
+          const username = document.getElementById('au-user').value.trim();
+          const pwd = document.getElementById('au-pwd').value;
+          if (!/^[A-Za-z0-9_.-]{2,32}$/.test(username)) { toast('工号仅支持字母、数字、下划线，2-32 位'); return; }
+          if (pwd.length < 6) { toast('密码至少 6 位'); return; }
+          if (isReg && pwd !== document.getElementById('au-pwd2').value) { toast('两次密码不一致'); return; }
+          const btn = document.getElementById('au-submit');
+          btn.disabled = true;
+          btn.textContent = '请稍候…';
+          const ok = await run(async () => {
+            if (isReg) await api.signUp(username, pwd); else await api.signIn(username, pwd);
+            return true;
+          });
+          if (!ok) { btn.disabled = false; btn.textContent = isReg ? '注册并登录' : '登录'; return; }
+          await loadWorkspace();
+        });
+        return;
+      }
+
+      if (state.phase === 'team') {
+        const isCreate = state.teamMode === 'create';
+        main.innerHTML = `
+          <div class="px-6 pt-14 pb-8 space-y-6 anim-view">
+            <div class="space-y-1.5">
+              <p class="text-xs font-medium text-slate-400">加入你的值守小组</p>
+              <h1 class="text-2xl font-bold tracking-tight text-slate-900">${isCreate ? '创建小组' : '加入小组'}</h1>
+            </div>
+            <div class="seg-track bg-slate-100 p-1 rounded-full w-[196px]" data-active="${isCreate ? 'outgoing' : 'incoming'}">
+              <div class="seg-thumb"></div>
+              <button data-tm="join" class="tm-btn relative z-10 py-1.5 rounded-full text-xs font-semibold ${!isCreate ? 'text-slate-900' : 'text-slate-500'}">凭邀请码加入</button>
+              <button data-tm="create" class="tm-btn relative z-10 py-1.5 rounded-full text-xs font-semibold ${isCreate ? 'text-slate-900' : 'text-slate-500'}">我是管理员</button>
+            </div>
+            <div class="space-y-3">
+              <input id="tm-name" placeholder="你的姓名" class="${INPUT}" />
+              ${isCreate
+                ? `<input id="tm-team" placeholder="小组名称，如：运维值守组" class="${INPUT}" />`
+                : `<input id="tm-code" placeholder="邀请码，如 TEAM-123456" autocapitalize="characters" class="${INPUT} font-mono uppercase" />`}
+              <input id="tm-duty" placeholder="职责说明（选填）" class="${INPUT}" />
+              <button id="tm-submit" class="cta-btn w-full py-3.5 rounded-full bg-emerald-500 text-white text-sm font-semibold shadow-lg shadow-emerald-500/25">${isCreate ? '创建并成为管理员' : '申请加入'}</button>
+            </div>
+            <button id="tm-logout" class="w-full text-center text-xs text-slate-400">退出登录</button>
+          </div>`;
+        main.querySelectorAll('.tm-btn').forEach(btn => btn.addEventListener('click', () => {
+          state.teamMode = btn.dataset.tm;
+          render();
+        }));
+        document.getElementById('tm-logout').addEventListener('click', () => run(() => api.signOut()));
+        document.getElementById('tm-submit').addEventListener('click', async (e) => {
+          const name = document.getElementById('tm-name').value.trim();
+          const duty = document.getElementById('tm-duty').value.trim();
+          if (!name) { toast('请填写姓名'); return; }
+          const btn = e.currentTarget;
+          btn.disabled = true;
+          const r = await run(() => isCreate
+            ? api.createTeam(document.getElementById('tm-team').value.trim(), name, duty)
+            : api.joinTeam(document.getElementById('tm-code').value.trim(), name, duty));
+          if (!r) { btn.disabled = false; return; }
+          toast(r.status === 'active' ? `已加入「${r.team.name}」` : '已提交申请，等待管理员审批', 'ok');
+          await loadWorkspace();
+        });
+        return;
+      }
+
+      if (state.phase === 'pending') {
+        const disabled = state.pendingStatus === 'disabled';
+        main.innerHTML = `
+          <div class="px-6 pt-20 pb-8 space-y-5 text-center anim-view">
+            <div class="w-14 h-14 mx-auto rounded-full bg-amber-50 text-amber-600 flex items-center justify-center"><i data-lucide="${disabled ? 'lock' : 'hourglass'}" class="w-6 h-6"></i></div>
+            <h1 class="text-xl font-bold text-slate-900">${disabled ? '账号已被停用' : '等待管理员审批'}</h1>
+            <p class="text-xs text-slate-500">${disabled ? '请联系小组管理员' : '审批通过后即可开始交接，可稍后刷新查看'}</p>
+            <div class="flex justify-center gap-3 pt-2">
+              <button id="pd-refresh" class="cta-btn text-xs font-semibold bg-slate-900 text-white px-4 py-2 rounded-full">刷新</button>
+              <button id="pd-logout" class="cta-btn text-xs font-semibold border border-slate-200 text-slate-600 px-4 py-2 rounded-full">退出登录</button>
+            </div>
+          </div>`;
+        document.getElementById('pd-refresh').addEventListener('click', () => loadWorkspace());
+        document.getElementById('pd-logout').addEventListener('click', () => run(() => api.signOut()));
+      }
     }
 
     // =========================================================================
@@ -1517,6 +1697,12 @@
     function render() {
       const main = document.getElementById('app-main');
       const bottomBar = document.getElementById('bottom-bar');
+
+      if (state.phase !== 'app') {
+        renderGate(main);
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
 
       if (state.showOnboarding) {
         renderOnboarding(main);
@@ -1574,6 +1760,7 @@
     document.getElementById('fab-add').addEventListener('click', () => openFullScreenEditor());
 
     render();
+    boot();
   </script>
 </body>
 </html>

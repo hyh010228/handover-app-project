@@ -16,7 +16,8 @@ handover-app-project/
 │   └── functions/
 │       ├── team-auth/         # 建组（成为管理员）与凭邀请码加入小组
 │       ├── wecom-notify/      # 企业微信群机器人推送（带 @提醒）
-│       └── admin-reset-password/  # 管理员重置成员密码
+│       ├── admin-reset-password/  # 管理员重置本组成员密码
+│       └── _shared/           # 公共 CORS / 鉴权工具
 ├── .github/workflows/
 │   └── supabase-keepalive.yml # 每周两次定时保活，防止 Supabase 免费版休眠
 └── vercel.json                # Vercel 零配置静态部署
@@ -38,7 +39,13 @@ supabase functions deploy team-auth --no-verify-jwt
 supabase functions deploy wecom-notify --no-verify-jwt
 supabase functions deploy admin-reset-password --no-verify-jwt
 supabase secrets set APP_BASE_URL=https://你的域名.vercel.app
+# 可选：全局兜底的企微机器人 Webhook（小组管理员也可在「我的」页单独配置）
+supabase secrets set WECOM_WEBHOOK_URL='https://qyapi.weixin.qq.com/cgi-bin/webhook/send?key=xxx'
 ```
+
+> `SUPABASE_URL`、`SUPABASE_ANON_KEY`、`SUPABASE_SERVICE_ROLE_KEY` 由 Supabase 自动注入 Edge Functions，**无需也不要**手动写进代码。
+> 三个函数共用 `supabase/functions/_shared/utils.ts`，部署时会自动打包。
+> 使用 `--no-verify-jwt` 是因为函数内部会自行校验登录用户的 JWT。
 
 ### 第 3 步：配置前端并部署到 Vercel
 1. 将本项目推送到你的 GitHub 仓库。
@@ -48,3 +55,14 @@ supabase secrets set APP_BASE_URL=https://你的域名.vercel.app
 
 ### 第 4 步：开启每周保活（防止免费库 7 天休眠）
 在 GitHub 仓库 `Settings → Secrets and variables → Actions` 中添加 `SUPABASE_URL` 和 `SUPABASE_ANON_KEY` 即可自动生效。
+
+## 使用流程
+1. 管理员打开链接 → 注册工号 → 选择「我是管理员」创建小组，获得邀请码。
+2. 同事注册工号 → 输入邀请码申请加入 → 管理员在「成员」页审批通过。
+3. 每人首次进入选择固定班次与默认交接人；管理员可在「成员」页点击成员为其开启额外交接对象、重置密码。
+4. 管理员在「我的」页填写企微群机器人 Webhook；成员可填写企微手机号以便被 @。
+
+## 安全说明
+- `web/config.js` 只放公开的 URL 与 anon key；service_role key 与企微 Webhook 只存在于 Supabase Secrets / 数据库（仅管理员可读）。
+- 权限由数据库 RLS + 触发器强制：仅接收人可确认、发起人不可自确认、管理员只读不可代签、已确认交接禁止删除、已确认后再修改自动变为「待再确认」。
+- `schema.sql` 可重复执行。

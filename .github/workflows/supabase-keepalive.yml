@@ -1,0 +1,27 @@
+name: Supabase Keepalive
+
+# 每周两次访问数据库，防止 Supabase 免费项目 7 天无活动自动暂停
+on:
+  schedule:
+    - cron: '0 1 * * 1,4' # 每周一、四 01:00 UTC（北京时间 09:00）
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase REST
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "::error::请在仓库 Settings → Secrets and variables → Actions 中配置 SUPABASE_URL 与 SUPABASE_ANON_KEY"
+            exit 1
+          fi
+          code=$(curl -s -o /dev/null -w '%{http_code}' \
+            "$SUPABASE_URL/rest/v1/teams?select=id&limit=1" \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $SUPABASE_ANON_KEY")
+          echo "HTTP $code"
+          [ "$code" = "200" ]

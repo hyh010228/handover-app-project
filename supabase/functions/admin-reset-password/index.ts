@@ -1,54 +1,30 @@
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+// 管理员重置本组成员密码
+import { authenticate, handle, json } from '../_shared/utils.ts';
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
+Deno.serve(handle(async (req) => {
+  const auth = await authenticate(req);
+  if (auth instanceof Response) return auth;
+  const { user, admin } = auth;
 
-Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
-
-  try {
-    const authHeader = req.headers.get('Authorization');
-    if (!authHeader) return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: corsHeaders });
-
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
-    const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-
-    const userClient = createClient(supabaseUrl, anonKey, {
-      global: { headers: { Authorization: authHeader } },
-    });
-    const { data: { user } } = await userClient.auth.getUser();
-    if (!user) return new Response(JSON.stringify({ error: 'Invalid token' }), { status: 401, headers: corsHeaders });
-
-    const { teamId, targetUserId, newPassword } = await req.json();
-    if (!teamId || !targetUserId || !newPassword || newPassword.length < 6) {
-      return new Response(JSON.stringify({ error: 'Invalid parameters' }), { status: 400, headers: corsHeaders });
-    }
-
-    const adminClient = createClient(supabaseUrl, serviceKey);
-    const { data: caller } = await adminClient
-      .from('team_members')
-      .select('role, status')
-      .eq('team_id', teamId)
-      .eq('user_id', user.id)
-      .single();
-
-    if (!caller || caller.role !== 'admin' || caller.status !== 'active') {
-      return new Response(JSON.stringify({ error: 'Admin permission required' }), { status: 403, headers: corsHeaders });
-    }
-
-    const { error } = await adminClient.auth.admin.updateUserById(targetUserId, { password: newPassword });
-    if (error) throw error;
-
-    return new Response(JSON.stringify({ ok: true }), {
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
-  } catch (err) {
-    return new Response(JSON.stringify({ error: String(err) }), {
-      status: 500,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
+  const { teamId, targetUserId, newPassword } = await req.json();
+  if (!teamId || !targetUserId || typeof newPassword !== 'string' || newPassword.length < 6) {
+    return json({ error: '参数错误（新密码至少 6 位）' }, 400);
   }
-});
+
+  const { data: caller } = await admin
+    .from('team_members').select('role, status')
+    .eq('team_id', teamId).eq('user_id', user.id).maybeSingle();
+  if (!caller || caller.role !== 'admin' || caller.status !== 'active') {
+    return json({ error: '需要管理员权限' }, 403);
+  }
+
+  // 被重置的成员必须属于同一小组，防止跨组重置
+  const { data: target } = await admin
+    .from('team_members').select('user_id')
+    .eq('team_id', teamId).eq('user_id', targetUserId).maybeSingle();
+  if (!target) return json({ error: '该成员不在本小组' }, 403);
+
+  const { error } = await admin.auth.admin.updateUserById(targetUserId, { password: newPassword });
+  if (error) throw error;
+  return json({ ok: true });
+}));

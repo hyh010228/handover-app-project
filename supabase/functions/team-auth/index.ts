@@ -1,96 +1,76 @@
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+// 建组（成为管理员）与凭邀请码加入小组
+import { authenticate, handle, json } from '../_shared/utils.ts';
 
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
+const COLORS = ['bg-emerald-600', 'bg-sky-600', 'bg-amber-600', 'bg-teal-600', 'bg-violet-600', 'bg-rose-600', 'bg-cyan-600'];
 
-Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+function randomCode() {
+  const n = crypto.getRandomValues(new Uint32Array(1))[0] % 1_000_000;
+  return 'TEAM-' + String(n).padStart(6, '0');
+}
 
-  try {
-    const authHeader = req.headers.get('Authorization');
-    if (!authHeader) return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401, headers: corsHeaders });
+Deno.serve(handle(async (req) => {
+  const auth = await authenticate(req);
+  if (auth instanceof Response) return auth;
+  const { user, admin } = auth;
 
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const anonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
-    const serviceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+  const { action, teamName, inviteCode, displayName, duty } = await req.json();
+  // 工号以登录账号为准，防止伪造
+  const username = (user.email || '').split('@')[0];
+  const name = String(displayName || '').trim().slice(0, 30) || username;
+  if (!username) return json({ error: '账号异常，缺少工号' }, 400);
 
-    const userClient = createClient(supabaseUrl, anonKey, {
-      global: { headers: { Authorization: authHeader } },
-    });
-    const { data: { user } } = await userClient.auth.getUser();
-    if (!user) return new Response(JSON.stringify({ error: 'Invalid token' }), { status: 401, headers: corsHeaders });
+  const { data: existing } = await admin
+    .from('team_members').select('team_id, status').eq('user_id', user.id).maybeSingle();
+  if (existing) return json({ error: '该账号已加入小组', status: existing.status }, 409);
 
-    const { action, teamName, inviteCode, username, displayName, duty } = await req.json();
-    const adminClient = createClient(supabaseUrl, serviceKey);
-
-    if (action === 'create_team') {
-      const code = 'TEAM-' + Math.floor(1000 + Math.random() * 9000);
-      const { data: team, error: tErr } = await adminClient
+  if (action === 'create_team') {
+    let team = null;
+    for (let i = 0; i < 5 && !team; i++) {
+      const { data, error } = await admin
         .from('teams')
-        .insert({ name: teamName || '我的值守小组', invite_code: code })
-        .select()
-        .single();
-      if (tErr) throw tErr;
-
-      const { error: mErr } = await adminClient.from('team_members').insert({
-        team_id: team.id,
-        user_id: user.id,
-        username,
-        display_name: displayName || username,
-        duty: duty || '小组管理员',
-        role: 'admin',
-        status: 'active',
-        avatar_color: 'bg-indigo-600',
-      });
-      if (mErr) throw mErr;
-
-      return new Response(JSON.stringify({ ok: true, team, status: 'active' }), {
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
+        .insert({ name: String(teamName || '').trim().slice(0, 40) || '我的值守小组', invite_code: randomCode() })
+        .select().single();
+      if (!error) team = data;
+      else if (error.code !== '23505') throw error;
     }
+    if (!team) throw new Error('生成邀请码失败，请重试');
 
-    if (action === 'join_team') {
-      const { data: team } = await adminClient
-        .from('teams')
-        .select('id, name, invite_expires_at, require_approval')
-        .eq('invite_code', (inviteCode || '').trim().toUpperCase())
-        .single();
-
-      if (!team) {
-        return new Response(JSON.stringify({ error: '邀请码无效' }), { status: 404, headers: corsHeaders });
-      }
-      if (team.invite_expires_at && new Date(team.invite_expires_at) < new Date()) {
-        return new Response(JSON.stringify({ error: '邀请码已过期，请联系管理员重置' }), { status: 400, headers: corsHeaders });
-      }
-
-      const memberStatus = team.require_approval ? 'pending_approval' : 'active';
-      const colors = ['bg-emerald-600', 'bg-sky-600', 'bg-amber-600', 'bg-teal-600', 'bg-violet-600'];
-      const color = colors[Math.floor(Math.random() * colors.length)];
-
-      const { error: mErr } = await adminClient.from('team_members').insert({
-        team_id: team.id,
-        user_id: user.id,
-        username,
-        display_name: displayName || username,
-        duty: duty || '轮班成员',
-        role: 'member',
-        status: memberStatus,
-        avatar_color: color,
-      });
-      if (mErr) throw mErr;
-
-      return new Response(JSON.stringify({ ok: true, team, status: memberStatus }), {
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
-
-    return new Response(JSON.stringify({ error: 'Unknown action' }), { status: 400, headers: corsHeaders });
-  } catch (err) {
-    return new Response(JSON.stringify({ error: String(err) }), {
-      status: 500,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    const { error: mErr } = await admin.from('team_members').insert({
+      team_id: team.id, user_id: user.id, username, display_name: name,
+      duty: String(duty || '').slice(0, 60) || '小组管理员',
+      role: 'admin', status: 'active', avatar_color: 'bg-indigo-600',
     });
+    if (mErr) {
+      await admin.from('teams').delete().eq('id', team.id);
+      throw mErr;
+    }
+    return json({ ok: true, team, status: 'active' });
   }
-});
+
+  if (action === 'join_team') {
+    const { data: team } = await admin
+      .from('teams')
+      .select('id, name, invite_expires_at, require_approval')
+      .eq('invite_code', String(inviteCode || '').trim().toUpperCase())
+      .maybeSingle();
+    if (!team) return json({ error: '邀请码无效' }, 404);
+    if (team.invite_expires_at && new Date(team.invite_expires_at) < new Date()) {
+      return json({ error: '邀请码已过期，请联系管理员重置' }, 400);
+    }
+
+    const status = team.require_approval ? 'pending_approval' : 'active';
+    const { error: mErr } = await admin.from('team_members').insert({
+      team_id: team.id, user_id: user.id, username, display_name: name,
+      duty: String(duty || '').slice(0, 60) || '轮班成员',
+      role: 'member', status,
+      avatar_color: COLORS[Math.floor(Math.random() * COLORS.length)],
+    });
+    if (mErr) {
+      if (mErr.code === '23505') return json({ error: '工号已在该小组中' }, 409);
+      throw mErr;
+    }
+    return json({ ok: true, team: { id: team.id, name: team.name }, status });
+  }
+
+  return json({ error: 'Unknown action' }, 400);
+}));
