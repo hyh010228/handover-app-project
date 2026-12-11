@@ -1589,6 +1589,19 @@
               </div>
             </div>
 
+            <button id="btn-edit-profile" class="w-full py-3.5 flex items-center justify-between text-left">
+              <div>
+                <div class="text-slate-800">编辑个人资料</div>
+                <div class="text-xs text-slate-400 mt-0.5">${esc(u.name)}${u.duty ? ' · ' + esc(u.duty) : ''}</div>
+              </div>
+              <i data-lucide="chevron-right" class="w-4 h-4 text-slate-300"></i>
+            </button>
+
+            <button id="btn-change-pin" class="w-full py-3.5 flex items-center justify-between text-left">
+              <span class="text-slate-800">修改我的 4 位 PIN 码</span>
+              <i data-lucide="chevron-right" class="w-4 h-4 text-slate-300"></i>
+            </button>
+
             <button id="btn-replay-onboarding" class="w-full py-3.5 flex items-center justify-between text-left">
               <span class="text-slate-800">重新选择班次与默认交接人</span>
               <i data-lucide="chevron-right" class="w-4 h-4 text-slate-300"></i>
@@ -1635,6 +1648,63 @@
         if (v && !/^1\d{10}$/.test(v)) { toast('请输入 11 位手机号'); return; }
         const ok = await run(async () => { await api.updateMyProfile(u.rowId, { wecomMobile: v }); return true; }, '已保存');
         if (ok) u.wecomMobile = v;
+      });
+
+      document.getElementById('btn-edit-profile').addEventListener('click', () => {
+        openSheet(`
+          <div class="px-5 pt-4 pb-7 space-y-4">
+            <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto"></div>
+            <h3 class="text-base font-bold text-slate-900">编辑个人资料</h3>
+            <div class="space-y-2.5">
+              <div class="space-y-1">
+                <label class="text-xs font-medium text-slate-500">姓名</label>
+                <input id="ep-name" type="text" value="${esc(u.name)}" maxlength="30" placeholder="你的姓名" class="w-full text-sm px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:outline-none" />
+              </div>
+              <div class="space-y-1">
+                <label class="text-xs font-medium text-slate-500">职责说明</label>
+                <input id="ep-duty" type="text" value="${esc(u.duty)}" maxlength="60" placeholder="如：A 班值守 · 设备巡检" class="w-full text-sm px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:outline-none" />
+              </div>
+            </div>
+            <button id="ep-save" class="cta-btn w-full text-sm font-semibold bg-slate-900 text-white py-3 rounded-full">保存资料</button>
+          </div>
+        `);
+        document.getElementById('ep-save').addEventListener('click', async (ev) => {
+          const name = document.getElementById('ep-name').value.trim();
+          const duty = document.getElementById('ep-duty').value.trim();
+          if (!name) { toast('姓名不能为空'); return; }
+          ev.currentTarget.disabled = true;
+          const ok = await run(async () => { await api.updateMyProfile(u.rowId, { name, duty }); return true; }, '个人资料已更新');
+          if (!ok) { ev.currentTarget.disabled = false; return; }
+          u.name = name;
+          u.duty = duty;
+          writeWsCache();
+          closeSheet();
+          render();
+        });
+      });
+
+      document.getElementById('btn-change-pin').addEventListener('click', () => {
+        openSheet(`
+          <div class="px-5 pt-4 pb-7 space-y-4">
+            <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto"></div>
+            <h3 class="text-base font-bold text-slate-900">修改 4 位 PIN 码</h3>
+            <div class="space-y-2.5">
+              <input id="cp-pin1" type="password" inputmode="numeric" maxlength="4" placeholder="输入新 4 位数字 PIN 码" class="w-full text-sm px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:outline-none tracking-widest" />
+              <input id="cp-pin2" type="password" inputmode="numeric" maxlength="4" placeholder="再次输入新 4 位 PIN 码" class="w-full text-sm px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:outline-none tracking-widest" />
+            </div>
+            <button id="cp-save" class="cta-btn w-full text-sm font-semibold bg-slate-900 text-white py-3 rounded-full">确认修改</button>
+          </div>
+        `);
+        document.getElementById('cp-save').addEventListener('click', async (ev) => {
+          const p1 = document.getElementById('cp-pin1').value.trim();
+          const p2 = document.getElementById('cp-pin2').value.trim();
+          if (!/^\d{4}$/.test(p1)) { toast('请输入 4 位数字 PIN 码'); return; }
+          if (p1 !== p2) { toast('两次 PIN 码不一致'); return; }
+          ev.currentTarget.disabled = true;
+          const ok = await run(async () => { await api.updateMyPin(p1); return true; }, 'PIN 码已修改');
+          if (!ok) { ev.currentTarget.disabled = false; return; }
+          closeSheet();
+        });
       });
 
       document.getElementById('btn-replay-onboarding').addEventListener('click', () => {

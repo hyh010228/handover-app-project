@@ -92,6 +92,10 @@
         await sb.auth.signOut();
       },
 
+      async updateMyPin(newPin) {
+        must(await sb.auth.updateUser({ password: normalizePin(newPin) }));
+      },
+
       createTeam(teamName, displayName, duty) {
         return invoke('team-auth', { action: 'create_team', teamName, displayName, duty });
       },
