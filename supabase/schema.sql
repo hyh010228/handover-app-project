@@ -403,10 +403,16 @@ create policy "members_update" on public.team_members
     (user_id = auth.uid() and status = 'active') or public.is_team_admin(team_id)
   );
 
--- handovers
+-- handovers（直接用当前行字段判断，避免 INSERT ... RETURNING 时 STABLE 函数查不到刚插入的新行）
 drop policy if exists "handovers_select" on public.handovers;
 create policy "handovers_select" on public.handovers
-  for select using (public.can_view_handover(id));
+  for select using (
+    public.is_active_member(team_id)
+    and (
+      from_id = auth.uid()
+      or (sent = true and (to_id = auth.uid() or public.is_team_admin(team_id)))
+    )
+  );
 
 drop policy if exists "handovers_insert" on public.handovers;
 create policy "handovers_insert" on public.handovers
