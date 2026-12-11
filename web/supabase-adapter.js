@@ -8,6 +8,10 @@
     });
     const BUCKET = 'handover-attachments';
     const toEmail = (username) => `${String(username).trim().toLowerCase()}@${domain}`;
+    const normalizePin = (p) => {
+      const s = String(p || '').trim();
+      return /^\d{4}$/.test(s) ? `pin_${s}_ho` : s;
+    };
     const must = ({ data, error }) => { if (error) throw error; return data; };
 
     // 调用 Edge Function，并把服务端返回的中文错误透出
@@ -74,11 +78,11 @@
       },
 
       async signIn(username, password) {
-        must(await sb.auth.signInWithPassword({ email: toEmail(username), password }));
+        must(await sb.auth.signInWithPassword({ email: toEmail(username), password: normalizePin(password) }));
       },
 
       async signUp(username, password) {
-        const data = must(await sb.auth.signUp({ email: toEmail(username), password }));
+        const data = must(await sb.auth.signUp({ email: toEmail(username), password: normalizePin(password) }));
         if (!data.session) {
           throw new Error('注册成功但未自动登录：请在 Supabase 关闭 Confirm email 后重试登录');
         }
@@ -247,7 +251,7 @@
       },
 
       adminResetPassword(teamId, targetUserId, newPassword) {
-        return invoke('admin-reset-password', { teamId, targetUserId, newPassword });
+        return invoke('admin-reset-password', { teamId, targetUserId, newPassword: normalizePin(newPassword) });
       },
 
       async transferAdmin(teamId, targetUserId) {

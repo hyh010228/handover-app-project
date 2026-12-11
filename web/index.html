@@ -149,16 +149,16 @@
       to { opacity: 1; transform: translateY(0) scale(1); }
     }
 
-    .anim-view { animation: fadeSlideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) both; }
-    .anim-slide-right { animation: slideInRight 0.26s cubic-bezier(0.16, 1, 0.3, 1) both; }
-    .anim-slide-left { animation: slideInLeft 0.26s cubic-bezier(0.16, 1, 0.3, 1) both; }
-    .anim-editor-in { animation: editorIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) both; }
-    .anim-editor-out { animation: editorOut 0.22s cubic-bezier(0.4, 0, 1, 1) both; }
-    .anim-backdrop-in { animation: backdropIn 0.2s ease-out both; }
-    .anim-backdrop-out { animation: backdropOut 0.18s ease-in both; }
-    .anim-sheet-in { animation: sheetIn 0.26s cubic-bezier(0.16, 1, 0.3, 1) both; }
-    .anim-sheet-out { animation: sheetOut 0.2s cubic-bezier(0.4, 0, 1, 1) both; }
-    .anim-check { animation: checkPop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    .anim-view { animation: fadeSlideUp 0.16s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .anim-slide-right { animation: slideInRight 0.18s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .anim-slide-left { animation: slideInLeft 0.18s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .anim-editor-in { animation: editorIn 0.2s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .anim-editor-out { animation: editorOut 0.16s cubic-bezier(0.4, 0, 1, 1) both; }
+    .anim-backdrop-in { animation: backdropIn 0.15s ease-out both; }
+    .anim-backdrop-out { animation: backdropOut 0.14s ease-in both; }
+    .anim-sheet-in { animation: sheetIn 0.19s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .anim-sheet-out { animation: sheetOut 0.15s cubic-bezier(0.4, 0, 1, 1) both; }
+    .anim-check { animation: checkPop 0.22s cubic-bezier(0.34, 1.56, 0.64, 1); }
     .anim-badge-flip { animation: badgeFlip 0.36s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
     .anim-confirm-pop { animation: confirmPop 0.32s cubic-bezier(0.34, 1.56, 0.64, 1) both; }
     .anim-badge { animation: badgePulse 2.4s ease-in-out infinite; }
@@ -172,7 +172,7 @@
     .fab-prominent:hover { transform: translateY(-2px) scale(1.06); }
     .fab-prominent:active { transform: scale(0.91); }
 
-    .stagger-item { animation: fadeSlideUp 0.24s cubic-bezier(0.16, 1, 0.3, 1) both; }
+    .stagger-item { animation: fadeSlideUp 0.16s cubic-bezier(0.16, 1, 0.3, 1) both; }
     .avatar-btn {
       transition: transform 0.24s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.2s ease;
     }
@@ -329,6 +329,15 @@
 
     // 本地快照缓存：实现再次打开「秒进」，后台再静默同步最新数据
     const WS_CACHE_KEY = 'handover_ws_cache_v1';
+    const LAST_USER_KEY = 'handover_last_user';
+    const INVITE_KEY = 'handover_invite_code';
+    try {
+      const inv = new URLSearchParams(location.search).get('invite');
+      if (inv) {
+        sessionStorage.setItem(INVITE_KEY, inv.trim().toUpperCase());
+        history.replaceState(null, '', location.pathname);
+      }
+    } catch (e) {}
     function save() {}
     function readWsCache() {
       try { return JSON.parse(localStorage.getItem(WS_CACHE_KEY) || 'null'); } catch (e) { return null; }
@@ -548,7 +557,7 @@
         backdrop.classList.add('hidden');
         backdrop.classList.remove('anim-backdrop-out');
         panel.classList.remove('anim-sheet-out');
-      }, 190);
+      }, 145);
     }
 
     function openSheet(html) {
@@ -574,7 +583,7 @@
         overlay.classList.add('hidden');
         overlay.classList.remove('anim-editor-out');
         if (callback) callback();
-      }, 210);
+      }, 160);
     }
 
     // =========================================================================
@@ -797,7 +806,7 @@
                 ${activeHandover.title ? `<h2 class="text-lg font-bold text-slate-900 pb-2">${esc(activeHandover.title)}</h2>` : ''}
 
                 ${items.map((it, idx) => {
-                  const delay = Math.min(idx * 32, 190);
+                  const delay = Math.min(idx * 16, 80);
                   if (it.type === 'todo') {
                     const justChecked = animCue.justCheckedTodoId === it.id;
                     return `
@@ -874,7 +883,7 @@
           animCue.contentAnim = nextSub === 'outgoing' ? 'anim-slide-right' : 'anim-slide-left';
           state.homeSubTab = nextSub;
           save();
-          setTimeout(() => render(), 120);
+          render();
         });
       });
 
@@ -1455,7 +1464,7 @@
           </div>
         `);
         document.getElementById('inv-copy').addEventListener('click', async () => {
-          const text = `加入「${state.team.name}」班次交接：${location.origin + location.pathname}\n注册后输入邀请码：${state.team.inviteCode}`;
+          const text = `加入「${state.team.name}」班次交接（点开自动填邀请码）：${location.origin + location.pathname}?invite=${encodeURIComponent(state.team.inviteCode)}`;
           try { await navigator.clipboard.writeText(text); toast('已复制，可直接粘贴到企微群', 'ok'); }
           catch (e) { toast('复制失败，请手动记下邀请码'); }
         });
@@ -1489,8 +1498,8 @@
             </div>
             ${m.id !== u.id ? `
               <div class="space-y-2 pt-2 border-t border-slate-100">
-                <div class="text-xs font-semibold text-slate-500">重置登录密码</div>
-                <input id="mx-pwd" type="text" placeholder="新密码（至少 6 位）" class="w-full text-sm px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:outline-none" />
+                <div class="text-xs font-semibold text-slate-500">重置 4 位 PIN 码</div>
+                <input id="mx-pwd" type="text" inputmode="numeric" placeholder="新 4 位数字 PIN 码" class="w-full text-sm px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:outline-none" />
                 <button id="mx-reset" class="cta-btn w-full text-sm font-semibold border border-rose-200 text-rose-600 py-2.5 rounded-full">重置密码</button>
               </div>
               <div class="space-y-2 pt-2 border-t border-slate-100">
@@ -1519,7 +1528,7 @@
         if (resetBtn) {
           resetBtn.addEventListener('click', async () => {
             const pwd = document.getElementById('mx-pwd').value.trim();
-            if (pwd.length < 6) { toast('新密码至少 6 位'); return; }
+            if (!/^\d{4}$/.test(pwd) && pwd.length < 6) { toast('请输入 4 位数字 PIN 码'); return; }
             const ok = await run(async () => { await api.adminResetPassword(state.team.id, m.id, pwd); return true; }, `已重置 ${m.name} 的密码`);
             if (ok) closeSheet();
           });
@@ -1675,39 +1684,49 @@
 
       if (state.phase === 'auth') {
         const isReg = state.authMode === 'register';
+        const lastUser = (() => { try { return localStorage.getItem(LAST_USER_KEY) || ''; } catch (e) { return ''; } })();
+        const hasInvite = !!sessionStorage.getItem(INVITE_KEY);
         main.innerHTML = `
-          <div class="px-6 pt-16 pb-8 space-y-7 anim-view">
+          <div class="px-6 pt-14 pb-8 space-y-6 anim-view">
             <div class="space-y-1.5">
               <p class="text-xs font-medium text-slate-400">班次交接备忘</p>
-              <h1 class="text-2xl font-bold tracking-tight text-slate-900">${isReg ? '注册账号' : '登录'}</h1>
+              <h1 class="text-2xl font-bold tracking-tight text-slate-900">${isReg ? '快速注册' : '快捷登录'}</h1>
+              ${hasInvite ? `<p class="text-xs text-emerald-700 bg-emerald-50 rounded-xl px-3 py-2">已识别邀请链接，登录后将自动填入小组邀请码</p>` : ''}
+            </div>
+            <div class="seg-track bg-slate-100 p-1 rounded-full w-[176px]" data-active="${isReg ? 'outgoing' : 'incoming'}">
+              <div class="seg-thumb"></div>
+              <button data-am="login" class="am-btn relative z-10 py-1.5 rounded-full text-xs font-semibold ${!isReg ? 'text-slate-900' : 'text-slate-500'}">登录</button>
+              <button data-am="register" class="am-btn relative z-10 py-1.5 rounded-full text-xs font-semibold ${isReg ? 'text-slate-900' : 'text-slate-500'}">注册</button>
             </div>
             <form id="auth-form" class="space-y-3">
-              <input id="au-user" autocomplete="username" inputmode="text" placeholder="工号" class="${INPUT}" />
-              <input id="au-pwd" type="password" autocomplete="${isReg ? 'new-password' : 'current-password'}" placeholder="${isReg ? '设置密码（至少 6 位）' : '密码'}" class="${INPUT}" />
-              ${isReg ? `<input id="au-pwd2" type="password" autocomplete="new-password" placeholder="再次输入密码" class="${INPUT}" />` : ''}
-              <button id="au-submit" type="submit" class="cta-btn w-full py-3.5 rounded-full bg-slate-900 text-white text-sm font-semibold">${isReg ? '注册并登录' : '登录'}</button>
+              <input id="au-user" value="${esc(lastUser)}" autocomplete="username" inputmode="text" placeholder="工号（如 10001）" class="${INPUT}" />
+              <input id="au-pwd" type="password" inputmode="numeric" autocomplete="${isReg ? 'new-password' : 'current-password'}" placeholder="${isReg ? '设置 4 位数字 PIN 码' : '4 位数字 PIN 码'}" class="${INPUT} tracking-widest" />
+              ${isReg ? `<input id="au-pwd2" type="password" inputmode="numeric" autocomplete="new-password" placeholder="再次输入 4 位 PIN 码" class="${INPUT} tracking-widest" />` : ''}
+              <button id="au-submit" type="submit" class="cta-btn w-full py-3.5 rounded-full bg-slate-900 text-white text-sm font-semibold">${isReg ? '注册并进入' : '进入交接'}</button>
             </form>
-            <button id="au-switch" class="w-full text-center text-xs text-slate-500">${isReg ? '已有账号？去登录' : '第一次使用？注册账号'}</button>
+            <p class="text-[11px] text-slate-400 text-center">登录一次后长期免登；若之前设置过 6 位以上旧密码也可直接输入</p>
           </div>`;
-        document.getElementById('au-switch').addEventListener('click', () => {
-          state.authMode = isReg ? 'login' : 'register';
+        main.querySelectorAll('.am-btn').forEach(btn => btn.addEventListener('click', () => {
+          state.authMode = btn.dataset.am;
           render();
-        });
+        }));
         document.getElementById('auth-form').addEventListener('submit', async (e) => {
           e.preventDefault();
           const username = document.getElementById('au-user').value.trim();
-          const pwd = document.getElementById('au-pwd').value;
+          const pwd = document.getElementById('au-pwd').value.trim();
           if (!/^[A-Za-z0-9_.-]{2,32}$/.test(username)) { toast('工号仅支持字母、数字、下划线，2-32 位'); return; }
-          if (pwd.length < 6) { toast('密码至少 6 位'); return; }
-          if (isReg && pwd !== document.getElementById('au-pwd2').value) { toast('两次密码不一致'); return; }
+          const validPin = /^\d{4}$/.test(pwd) || pwd.length >= 6;
+          if (!validPin) { toast('请输入 4 位数字 PIN 码'); return; }
+          if (isReg && pwd !== document.getElementById('au-pwd2').value.trim()) { toast('两次 PIN 码不一致'); return; }
           const btn = document.getElementById('au-submit');
           btn.disabled = true;
           btn.textContent = '请稍候…';
           const ok = await run(async () => {
             if (isReg) await api.signUp(username, pwd); else await api.signIn(username, pwd);
+            try { localStorage.setItem(LAST_USER_KEY, username); } catch (e) {}
             return true;
           });
-          if (!ok) { btn.disabled = false; btn.textContent = isReg ? '注册并登录' : '登录'; return; }
+          if (!ok) { btn.disabled = false; btn.textContent = isReg ? '注册并进入' : '进入交接'; return; }
           await loadWorkspace();
         });
         return;
@@ -1730,7 +1749,7 @@
               <input id="tm-name" placeholder="你的姓名" class="${INPUT}" />
               ${isCreate
                 ? `<input id="tm-team" placeholder="小组名称，如：运维值守组" class="${INPUT}" />`
-                : `<input id="tm-code" placeholder="邀请码，如 TEAM-123456" autocapitalize="characters" class="${INPUT} font-mono uppercase" />`}
+                : `<input id="tm-code" value="${esc(sessionStorage.getItem(INVITE_KEY) || '')}" placeholder="邀请码，如 TEAM-123456" autocapitalize="characters" class="${INPUT} font-mono uppercase" />`}
               <input id="tm-duty" placeholder="职责说明（选填）" class="${INPUT}" />
               <button id="tm-submit" class="cta-btn w-full py-3.5 rounded-full bg-emerald-500 text-white text-sm font-semibold shadow-lg shadow-emerald-500/25">${isCreate ? '创建并成为管理员' : '申请加入'}</button>
             </div>
