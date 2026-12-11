@@ -38,6 +38,7 @@
       partnerId: m.default_partner_id,
       extraPartnerIds: m.extra_partner_ids || [],
       color: m.avatar_color || 'bg-slate-500',
+      avatarUrl: m.avatar_url || '',
       wecomMobile: m.wecom_mobile || ''
     });
 
@@ -155,7 +156,16 @@
         if ('duty' in patch) row.duty = patch.duty;
         if ('name' in patch) row.display_name = patch.name;
         if ('wecomMobile' in patch) row.wecom_mobile = patch.wecomMobile || null;
+        if ('extraPartnerIds' in patch) row.extra_partner_ids = patch.extraPartnerIds || [];
+        if ('avatarUrl' in patch) row.avatar_url = patch.avatarUrl || null;
         must(await sb.from('team_members').update(row).eq('id', rowId));
+      },
+
+      async uploadAvatar(userId, blob) {
+        const path = `${userId}/avatar.jpg`;
+        must(await sb.storage.from('avatars').upload(path, blob, { upsert: true, contentType: 'image/jpeg' }));
+        const { data } = sb.storage.from('avatars').getPublicUrl(path);
+        return `${data.publicUrl}?t=${Date.now()}`;
       },
 
       async adminUpdateMember(rowId, patch) {

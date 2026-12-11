@@ -631,7 +631,7 @@
                 ${others.map(m => `
                   <button data-ob-partner="${m.id}" class="ob-partner-btn w-full py-3.5 flex items-center justify-between text-left transition">
                     <div class="flex items-center gap-3 pr-2">
-                      <span class="w-9 h-9 rounded-full ${m.color} text-white text-xs font-bold flex items-center justify-center shrink-0">${esc(m.name.slice(0, 1))}</span>
+                      <span class="w-9 h-9 aspect-square rounded-full overflow-hidden ${m.color} text-white text-xs font-bold flex items-center justify-center shrink-0">${avatarFace(m)}</span>
                       <div>
                         <div class="flex items-center gap-1.5">
                           <span class="text-[15px] font-semibold text-slate-900">${esc(m.name)}</span>
@@ -681,6 +681,35 @@
     // =========================================================================
     // 6. Tab 1: Home (Sliding Segmented Tab + Animated Avatars + Morphing CTA)
     // =========================================================================
+    function avatarFace(person) {
+      if (person && person.avatarUrl) {
+        return `<img src="${esc(person.avatarUrl)}" alt="" class="w-full h-full object-cover" />`;
+      }
+      return esc(((person && person.name) || '?').slice(0, 1));
+    }
+
+    function compressAvatar(file) {
+      return new Promise((resolve, reject) => {
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => {
+          URL.revokeObjectURL(url);
+          const size = 200;
+          const canvas = document.createElement('canvas');
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext('2d');
+          const min = Math.min(img.width, img.height);
+          const sx = (img.width - min) / 2;
+          const sy = (img.height - min) / 2;
+          ctx.drawImage(img, sx, sy, min, min, 0, 0, size, size);
+          canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('图片处理失败')), 'image/jpeg', 0.84);
+        };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('无法读取该图片')); };
+        img.src = url;
+      });
+    }
+
     function renderAvatarCircle(person, isSelected, badgeType) {
       const flipped = animCue.justFlippedAvatarId === person.id;
       const badgeHtml = badgeType === 'pending'
@@ -690,12 +719,14 @@
         : '';
 
       return `
-        <button data-avatar-id="${person.id}" class="avatar-btn flex flex-col items-center gap-1.5 shrink-0 ${isSelected ? 'opacity-100 scale-105' : 'opacity-60 hover:opacity-90'}">
-          <div class="relative w-14 h-14 rounded-full ${person.color} text-white font-bold text-lg flex items-center justify-center transition-all duration-200 ${isSelected ? 'ring-[3px] ring-slate-900 ring-offset-2 shadow-md' : 'ring-1 ring-slate-200'}">
-            ${esc(person.name.slice(0, 1))}
+        <button data-avatar-id="${person.id}" class="avatar-btn flex flex-col items-center gap-1.5 shrink-0 ${isSelected ? 'opacity-100' : 'opacity-65 hover:opacity-95'}">
+          <div class="relative w-14 h-14 aspect-square shrink-0 rounded-full transition-all duration-150 ${isSelected ? 'ring-2 ring-slate-900 ring-offset-2' : 'ring-1 ring-slate-200'}">
+            <div class="w-full h-full rounded-full overflow-hidden ${person.color} text-white font-bold text-lg flex items-center justify-center">
+              ${avatarFace(person)}
+            </div>
             ${badgeHtml}
           </div>
-          <span class="text-xs transition-colors ${isSelected ? 'font-bold text-slate-900' : 'font-medium text-slate-500'}">${esc(person.name)}</span>
+          <span class="text-xs max-w-[60px] truncate transition-colors ${isSelected ? 'font-bold text-slate-900' : 'font-medium text-slate-500'}">${esc(person.name)}</span>
         </button>
       `;
     }
@@ -765,10 +796,10 @@
           ` : ''}
 
           <!-- Top Avatar Bar -->
-          <div class="pb-4 border-b border-slate-100">
+          <div class="pb-3 border-b border-slate-100 space-y-2.5">
             ${!isOutgoing ? (
               incomingList.length > 0 ? `
-                <div class="flex items-center gap-5 overflow-x-auto no-scrollbar py-1 px-1">
+                <div class="flex items-center gap-4 overflow-x-auto no-scrollbar py-2.5 px-2 -mx-2">
                   ${incomingList.map(h => {
                     const sender = memberById(h.fromId);
                     const badge = h.status === 'confirmed' ? 'confirmed' : 'pending';
@@ -778,18 +809,40 @@
               ` : `
                 <div class="py-3 text-center text-xs text-slate-400">今日暂无同事向你发起交接</div>
               `
-            ) : outgoingTargets.length === 0 ? `
-              <div class="py-3 text-center text-xs text-slate-400">暂无可交接对象，请在「成员」页设置默认交接人</div>
-            ` : `
-              <div class="flex items-center gap-5 overflow-x-auto no-scrollbar py-1 px-1">
+            ) : `
+              <div class="flex items-center gap-4 overflow-x-auto no-scrollbar py-2.5 px-2 -mx-2">
                 ${outgoingTargets.map(tid => {
                   const target = memberById(tid);
                   const ho = findOutgoing(u.id, tid, state.viewDate);
                   const badge = ho && ho.sent ? (ho.status === 'confirmed' ? 'confirmed' : 'pending') : 'draft';
                   return renderAvatarCircle(target, tid === state.selectedOutgoingToId, badge);
                 }).join('')}
+                <button id="btn-pick-partners" class="flex flex-col items-center gap-1.5 shrink-0 opacity-75 hover:opacity-100 transition">
+                  <div class="w-14 h-14 aspect-square shrink-0 rounded-full border-2 border-dashed border-slate-300 text-slate-400 flex items-center justify-center">
+                    <i data-lucide="plus" class="w-5 h-5"></i>
+                  </div>
+                  <span class="text-xs font-medium text-slate-400">添加对象</span>
+                </button>
               </div>
             `}
+
+            ${!isOutgoing && activeHandover && activePartner ? `
+              <div class="flex items-center justify-between text-[11px] text-slate-400">
+                <span>${esc(activePartner.name)}（${activeHandover.shift}班）→ 交给我</span>
+                <span class="${activeHandover.status === 'confirmed' ? 'text-emerald-600' : 'text-rose-500'} font-medium">
+                  ${activeHandover.status === 'confirmed' ? '已确认' : activeHandover.status === 'updated_pending' ? '内容已更新 · 待再确认' : '待确认'}
+                </span>
+              </div>
+            ` : ''}
+
+            ${isOutgoing && activePartner ? `
+              <div class="flex items-center justify-between text-[11px] text-slate-400">
+                <span>我（${u.shift}班）→ 交给 ${esc(activePartner.name)}</span>
+                <span class="${!activeHandover || !activeHandover.sent ? 'text-amber-600' : activeHandover.status === 'confirmed' ? 'text-emerald-600' : 'text-sky-600'} font-medium">
+                  ${!activeHandover ? '未填写' : !activeHandover.sent ? '草稿 · 未发送（对方暂不可见）' : activeHandover.status === 'confirmed' ? '对方已确认' : '已发送 · 待对方确认'}
+                </span>
+              </div>
+            ` : ''}
           </div>
 
           <!-- Middle Handover Content with Directional Transition -->
@@ -901,6 +954,50 @@
           render();
         });
       });
+
+      const pickBtn = document.getElementById('btn-pick-partners');
+      if (pickBtn) {
+        pickBtn.addEventListener('click', () => {
+          const candidates = state.members.filter(m => m.status === 'active' && m.id !== u.id && m.id !== u.partnerId);
+          let extras = [...(u.extraPartnerIds || [])];
+          function paintPicker() {
+            openSheet(`
+              <div class="px-5 pt-4 pb-7 space-y-4">
+                <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto"></div>
+                <div>
+                  <h3 class="text-base font-bold text-slate-900">选择要一对一交接的同事</h3>
+                  <p class="text-xs text-slate-400 mt-0.5">默认交接人（${u.partnerId ? esc(memberById(u.partnerId).name) : '未设置'}）固定显示在第一位，可额外勾选多人分别交接。</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  ${candidates.length ? candidates.map(c => {
+                    const on = extras.includes(c.id);
+                    return `<button data-pk="${c.id}" class="pk-btn cta-btn text-xs px-3.5 py-2 rounded-full border transition ${on ? 'bg-emerald-50 border-emerald-500 text-emerald-800 font-semibold' : 'bg-white border-slate-200 text-slate-600'}">${on ? '✓ ' : '+ '}${esc(c.name)} · ${c.shift || 'A'}班</button>`;
+                  }).join('') : '<p class="text-xs text-slate-400 py-2">小组里暂时没有其他在岗同事，可先在「成员」页邀请同事加入。</p>'}
+                </div>
+                ${candidates.length ? `<button id="pk-save" class="cta-btn w-full text-sm font-semibold bg-slate-900 text-white py-3 rounded-full">保存</button>` : ''}
+              </div>
+            `);
+            document.querySelectorAll('.pk-btn').forEach(b => b.addEventListener('click', () => {
+              const id = b.dataset.pk;
+              extras = extras.includes(id) ? extras.filter(x => x !== id) : [...extras, id];
+              paintPicker();
+            }));
+            const saveBtn = document.getElementById('pk-save');
+            if (saveBtn) {
+              saveBtn.addEventListener('click', async () => {
+                saveBtn.disabled = true;
+                const ok = await run(async () => { await api.updateMyProfile(u.rowId, { extraPartnerIds: extras }); return true; }, '已更新交接对象');
+                if (!ok) { saveBtn.disabled = false; return; }
+                u.extraPartnerIds = extras;
+                writeWsCache();
+                closeSheet();
+                render();
+              });
+            }
+          }
+          paintPicker();
+        });
+      }
 
       const backToday = document.getElementById('btn-back-today');
       if (backToday) {
@@ -1394,7 +1491,7 @@
             ${active.map((m, idx) => `
               <div style="animation-delay:${idx * 35}ms" class="stagger-item py-4 flex items-center justify-between gap-3">
                 <div ${adminMode ? `data-manage-member="${m.id}"` : ''} class="${adminMode ? 'manage-member-tap cursor-pointer' : ''} flex items-center gap-3 min-w-0 flex-1">
-                  <span class="w-10 h-10 rounded-full ${m.color} text-white text-sm font-bold flex items-center justify-center shrink-0">${esc(m.name.slice(0, 1))}</span>
+                  <span class="w-10 h-10 aspect-square rounded-full overflow-hidden ${m.color} text-white text-sm font-bold flex items-center justify-center shrink-0">${avatarFace(m)}</span>
                   <div class="min-w-0">
                     <div class="flex items-center gap-1.5 flex-wrap">
                       <span class="text-[15px] font-semibold text-slate-900">${esc(m.name)}</span>
@@ -1559,10 +1656,15 @@
       main.innerHTML = `
         <div class="px-5 pt-5 pb-6 space-y-6 ${animCue.viewAnim || ''}">
           <div class="flex items-center gap-3.5">
-            <span class="w-12 h-12 rounded-full ${u.color} text-white text-lg font-bold flex items-center justify-center">${esc(u.name.slice(0, 1))}</span>
-            <div>
-              <h1 class="text-xl font-bold text-slate-900">${esc(u.name)}</h1>
-              <p class="text-xs text-slate-400">工号 #${esc(u.username)} · ${u.shift || '未设'}班 · ${adminMode ? '管理员' : '普通员工'} · ${esc(state.team.name)}</p>
+            <label class="relative w-14 h-14 aspect-square shrink-0 rounded-full cursor-pointer group">
+              <span class="w-full h-full rounded-full overflow-hidden ${u.color} text-white text-lg font-bold flex items-center justify-center ring-1 ring-slate-200">${avatarFace(u)}</span>
+              <span class="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-slate-900 text-white text-[10px] ring-2 ring-white flex items-center justify-center">+</span>
+              <input id="me-avatar-file" type="file" accept="image/*" class="hidden" />
+            </label>
+            <div class="min-w-0 flex-1">
+              <h1 class="text-xl font-bold text-slate-900 truncate">${esc(u.name)}</h1>
+              ${u.duty ? `<p class="text-xs text-slate-600 mt-0.5 truncate">${esc(u.duty)}</p>` : ''}
+              <p class="text-[11px] text-slate-400 mt-0.5">工号 #${esc(u.username)} · ${u.shift || '未设'}班 · ${adminMode ? '管理员' : '普通员工'} · ${esc(state.team.name)}</p>
             </div>
           </div>
 
@@ -1616,10 +1718,13 @@
                   <button id="me-wecom-test" class="text-xs font-medium text-sky-700 hover:underline">发送测试提醒</button>
                 </div>
               </div>
-              <div class="py-3.5 flex items-center justify-between">
+              <button id="me-copy-invite" class="w-full py-3.5 flex items-center justify-between text-left active:opacity-70 transition">
                 <span class="text-slate-700">小组邀请码</span>
-                <span class="font-mono font-semibold text-slate-900">${esc(state.team.inviteCode)}</span>
-              </div>
+                <span class="inline-flex items-center gap-2">
+                  <span class="font-mono font-semibold text-slate-900">${esc(state.team.inviteCode)}</span>
+                  <span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">点击复制</span>
+                </span>
+              </button>
             ` : ''}
 
             <button id="btn-logout" class="w-full py-3.5 flex items-center justify-between text-left text-rose-500">
@@ -1629,6 +1734,38 @@
           </div>
         </div>
       `;
+
+      const avInput = document.getElementById('me-avatar-file');
+      if (avInput) {
+        avInput.addEventListener('change', async (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          toast('正在上传头像…');
+          const url = await run(async () => {
+            const blob = await compressAvatar(file);
+            const publicUrl = await api.uploadAvatar(u.id, blob);
+            await api.updateMyProfile(u.rowId, { avatarUrl: publicUrl });
+            return publicUrl;
+          }, '头像已更新');
+          if (!url) return;
+          u.avatarUrl = url;
+          writeWsCache();
+          render();
+        });
+      }
+
+      const copyInvBtn = document.getElementById('me-copy-invite');
+      if (copyInvBtn) {
+        copyInvBtn.addEventListener('click', async () => {
+          const text = `加入「${state.team.name}」班次交接（点开自动填邀请码）：${location.origin + location.pathname}?invite=${encodeURIComponent(state.team.inviteCode)}`;
+          try {
+            await navigator.clipboard.writeText(text);
+            toast(`已复制邀请链接（${state.team.inviteCode}）`, 'ok');
+          } catch (e) {
+            toast(`邀请码：${state.team.inviteCode}`);
+          }
+        });
+      }
 
       main.querySelectorAll('.my-shift-btn').forEach(btn => {
         btn.addEventListener('click', async () => {

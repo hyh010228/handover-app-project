@@ -43,6 +43,7 @@ create table if not exists public.team_members (
   default_partner_id uuid references auth.users(id),
   extra_partner_ids uuid[] not null default '{}',
   avatar_color text not null default 'bg-emerald-600',
+  avatar_url text,
   role text not null default 'member' check (role in ('admin', 'member')),
   status text not null default 'pending_approval'
     check (status in ('pending_approval', 'active', 'disabled')),
@@ -50,6 +51,7 @@ create table if not exists public.team_members (
   unique (team_id, user_id),
   unique (team_id, username)
 );
+alter table public.team_members add column if not exists avatar_url text;
 -- 每个账号只属于一个小组
 create unique index if not exists uq_team_members_user on public.team_members (user_id);
 
@@ -186,9 +188,8 @@ begin
     raise exception 'team_id / user_id / username 不可修改';
   end if;
   if not public.is_team_admin(old.team_id) then
-    if new.role <> old.role or new.status <> old.status
-       or new.extra_partner_ids is distinct from old.extra_partner_ids then
-      raise exception '仅管理员可修改角色、状态或额外交接对象';
+    if new.role <> old.role or new.status <> old.status then
+      raise exception '仅管理员可修改角色或状态';
     end if;
   elsif old.user_id = auth.uid() and (new.role <> 'admin' or new.status <> 'active')
         and current_setting('app.transferring_admin', true) is distinct from '1' then
@@ -508,4 +509,31 @@ create policy "attachments_delete" on storage.objects
   for delete using (
     bucket_id = 'handover-attachments'
     and public.is_handover_sender(public.try_uuid((storage.foldername(name))[2]))
+  );
+
+-- Public Storage Bucket for Member Avatars（路径格式：{user_id}/avatar.jpg）
+insert into storage.buckets (id, name, public)
+values ('avatars', 'avatars', true)
+on conflict (id) do nothing;
+
+drop policy if exists "avatars_read" on storage.objects;
+create policy "avatars_read" on storage.objects
+  for select using (bucket_id = 'avatars');
+
+drop policy if exists "avatars_write_self" on storage.objects;
+create policy "avatars_write_self" on storage.objects
+  for insert with check (
+    bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+drop policy if exists "avatars_update_self" on storage.objects;
+create policy "avatars_update_self" on storage.objects
+  for update using (
+    bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+drop policy if exists "avatars_delete_self" on storage.objects;
+create policy "avatars_delete_self" on storage.objects
+  for delete using (
+    bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text
   );
