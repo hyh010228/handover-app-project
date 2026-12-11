@@ -4,20 +4,17 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>交接备忘</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="manifest" href="./manifest.json" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+  <link rel="stylesheet" href="./styles.css" />
+  <script src="./vendor/supabase.min.js"></script>
   <script src="./config.js"></script>
   <script src="./supabase-adapter.js"></script>
-  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
-  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="./vendor/lucide.min.js"></script>
   <style>
     body {
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
       background-color: #F2F2F5;
       color: #111827;
       -webkit-tap-highlight-color: transparent;
@@ -846,11 +843,11 @@
           const it = activeHandover.items.find(x => x.id === btn.dataset.toggleTodo);
           if (!it) return;
           it.done = !it.done;
-          animCue.viewAnim = '';
-          animCue.contentAnim = '';
-          animCue.justCheckedTodoId = it.id;
           activeHandover.updatedAt = new Date().toISOString();
-          render();
+          btn.className = `todo-circle mt-0.5 w-5 h-5 rounded-full border-[1.8px] flex items-center justify-center shrink-0 transition-all duration-200 anim-check ${it.done ? 'bg-slate-900 border-slate-900 text-white' : 'border-slate-300 hover:border-slate-500'}`;
+          btn.innerHTML = it.done ? '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>' : '';
+          const txt = btn.parentElement && btn.parentElement.querySelector('p');
+          if (txt) txt.className = `text-[15px] leading-relaxed transition-all duration-200 ${it.done ? 'line-through text-slate-300' : 'text-slate-800'}`;
           run(() => api.toggleTodo(it.id, it.done));
         });
       });
@@ -1700,13 +1697,13 @@
 
       if (state.phase !== 'app') {
         renderGate(main);
-        if (window.lucide) lucide.createIcons();
+        if (window.lucide) lucide.createIcons({ nodes: [main] });
         return;
       }
 
       if (state.showOnboarding) {
         renderOnboarding(main);
-        if (window.lucide) lucide.createIcons();
+        if (window.lucide) lucide.createIcons({ nodes: [main] });
         return;
       }
 
@@ -1740,7 +1737,7 @@
       animCue.justFlippedAvatarId = null;
       animCue.bouncedTab = null;
 
-      if (window.lucide) lucide.createIcons();
+      if (window.lucide) lucide.createIcons({ nodes: [main] });
     }
 
     document.querySelectorAll('.tab-btn').forEach(btn => {
@@ -1759,6 +1756,7 @@
 
     document.getElementById('fab-add').addEventListener('click', () => openFullScreenEditor());
 
+    if (window.lucide) lucide.createIcons({ nodes: [document.getElementById("bottom-bar")] });
     render();
     boot();
   </script>
