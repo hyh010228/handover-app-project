@@ -1,7 +1,7 @@
 {
   "name": "班次交接备忘",
   "short_name": "交接备忘",
-  "start_url": "/",
+  "start_url": "./",
   "display": "standalone",
   "background_color": "#FFFFFF",
   "theme_color": "#10B981",

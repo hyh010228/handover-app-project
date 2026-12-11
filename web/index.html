@@ -1388,7 +1388,7 @@
           </div>
         `);
         document.getElementById('inv-copy').addEventListener('click', async () => {
-          const text = `加入「${state.team.name}」班次交接：${location.origin}\n注册后输入邀请码：${state.team.inviteCode}`;
+          const text = `加入「${state.team.name}」班次交接：${location.origin + location.pathname}\n注册后输入邀请码：${state.team.inviteCode}`;
           try { await navigator.clipboard.writeText(text); toast('已复制，可直接粘贴到企微群', 'ok'); }
           catch (e) { toast('复制失败，请手动记下邀请码'); }
         });
