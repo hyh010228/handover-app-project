@@ -105,6 +105,18 @@
         return invoke('team-auth', { action: 'join_team', inviteCode, displayName, duty });
       },
 
+      updateUsername(newUsername) {
+        return invoke('team-auth', { action: 'update_username', newUsername });
+      },
+
+      deleteMyAccount() {
+        return invoke('team-auth', { action: 'delete_account' });
+      },
+
+      async updateTeamName(teamId, name) {
+        must(await sb.from('teams').update({ name }).eq('id', teamId));
+      },
+
       // 返回 { myMember, team, members, handovers, webhook }；未入组时 myMember 为 null
       async fetchWorkspace(userId) {
         const myRow = must(await sb.from('team_members').select('*').eq('user_id', userId).maybeSingle());
@@ -278,6 +290,7 @@
           .on('postgres_changes', { event: '*', schema: 'public', table: 'handovers', filter: `team_id=eq.${teamId}` }, onChange)
           .on('postgres_changes', { event: '*', schema: 'public', table: 'handover_items' }, onChange)
           .on('postgres_changes', { event: '*', schema: 'public', table: 'team_members', filter: `team_id=eq.${teamId}` }, onChange)
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'teams', filter: `id=eq.${teamId}` }, onChange)
           .subscribe();
         return () => sb.removeChannel(ch);
       }

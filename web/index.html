@@ -499,7 +499,12 @@
     }
 
     function getIncomingForDate(u = me(), date = state.viewDate) {
-      return state.handovers.filter(h => h.toId === u.id && h.date === date && h.sent);
+      return state.handovers.filter(h => {
+        if (h.toId !== u.id || h.date !== date || !h.sent) return false;
+        const sender = memberById(h.fromId);
+        if (sender.status === 'disabled' && h.status !== 'confirmed') return false;
+        return true;
+      });
     }
 
     function findOutgoing(fromId, toId, date = state.viewDate) {
@@ -1129,6 +1134,24 @@
             <button id="fe-done" class="text-sm font-semibold text-amber-600 hover:opacity-75 transition px-1">完成</button>
           </div>
 
+          <div class="shrink-0 px-4 py-2 border-b border-slate-100 bg-white/95 backdrop-blur flex items-center justify-center">
+            <div class="flex items-center gap-1 bg-slate-100/90 rounded-full px-2 py-1">
+              <button id="tb-add-todo" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium text-slate-700 hover:bg-white hover:shadow-sm active:scale-95 transition">
+                <i data-lucide="check-circle-2" class="w-4 h-4"></i><span>待办</span>
+              </button>
+              <button id="tb-add-memo" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium text-slate-700 hover:bg-white hover:shadow-sm active:scale-95 transition">
+                <i data-lucide="align-left" class="w-4 h-4"></i><span>文本</span>
+              </button>
+              <button id="tb-add-main" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium text-amber-700 hover:bg-white hover:shadow-sm active:scale-95 transition">
+                <i data-lucide="star" class="w-4 h-4"></i><span>主要</span>
+              </button>
+              <label class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium text-slate-700 hover:bg-white hover:shadow-sm active:scale-95 transition cursor-pointer">
+                <i data-lucide="paperclip" class="w-4 h-4"></i><span>图片</span>
+                <input id="tb-add-img" type="file" accept="image/*" class="hidden" />
+              </label>
+            </div>
+          </div>
+
           <div class="flex-1 overflow-y-auto px-5 pt-4 pb-24 space-y-2">
             <input id="fe-title" type="text" value="${esc(draftTitle)}" placeholder="标题（选填）" class="w-full text-xl font-bold text-slate-900 placeholder:text-slate-300 focus:outline-none pb-2" />
 
@@ -1176,23 +1199,6 @@
             </div>
           </div>
 
-          <div class="shrink-0 px-4 py-3 border-t border-slate-100 bg-white/95 backdrop-blur flex items-center justify-center">
-            <div class="flex items-center gap-1 bg-slate-100/90 rounded-full px-2 py-1">
-              <button id="tb-add-todo" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium text-slate-700 hover:bg-white hover:shadow-sm active:scale-95 transition">
-                <i data-lucide="check-circle-2" class="w-4 h-4"></i><span>待办</span>
-              </button>
-              <button id="tb-add-memo" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium text-slate-700 hover:bg-white hover:shadow-sm active:scale-95 transition">
-                <i data-lucide="align-left" class="w-4 h-4"></i><span>文本</span>
-              </button>
-              <button id="tb-add-main" type="button" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium text-amber-700 hover:bg-white hover:shadow-sm active:scale-95 transition">
-                <i data-lucide="star" class="w-4 h-4"></i><span>主要</span>
-              </button>
-              <label class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs font-medium text-slate-700 hover:bg-white hover:shadow-sm active:scale-95 transition cursor-pointer">
-                <i data-lucide="paperclip" class="w-4 h-4"></i><span>图片</span>
-                <input id="tb-add-img" type="file" accept="image/*" class="hidden" />
-              </label>
-            </div>
-          </div>
         `;
 
         newestBlockId = null;
@@ -1661,10 +1667,17 @@
               <span class="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-slate-900 text-white text-[10px] ring-2 ring-white flex items-center justify-center">+</span>
               <input id="me-avatar-file" type="file" accept="image/*" class="hidden" />
             </label>
-            <div class="min-w-0 flex-1">
-              <h1 class="text-xl font-bold text-slate-900 truncate">${esc(u.name)}</h1>
-              ${u.duty ? `<p class="text-xs text-slate-600 mt-0.5 truncate">${esc(u.duty)}</p>` : ''}
-              <p class="text-[11px] text-slate-400 mt-0.5">工号 #${esc(u.username)} · ${u.shift || '未设'}班 · ${adminMode ? '管理员' : '普通员工'} · ${esc(state.team.name)}</p>
+            <div class="min-w-0 flex-1 space-y-1">
+              <div class="flex items-center gap-2">
+                <h1 class="text-xl font-bold text-slate-900 truncate">${esc(u.name)}</h1>
+                <span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 text-slate-500 shrink-0">${adminMode ? '管理员' : '普通员工'}</span>
+              </div>
+              <div class="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-slate-500">
+                <span>工号：<b class="font-medium text-slate-700">${esc(u.username)}</b></span>
+                <span>班次：<b class="font-medium text-slate-700">${u.shift || '未设'}班</b></span>
+                <span>所属：<b class="font-medium text-slate-700">${esc(state.team.name)}</b></span>
+              </div>
+              <p class="text-xs text-slate-400 truncate">职责：${esc(u.duty || '未填写')}</p>
             </div>
           </div>
 
@@ -1727,9 +1740,14 @@
               </button>
             ` : ''}
 
-            <button id="btn-logout" class="w-full py-3.5 flex items-center justify-between text-left text-rose-500">
+            <button id="btn-logout" class="w-full py-3.5 flex items-center justify-between text-left text-slate-700">
               <span>退出登录</span>
-              <i data-lucide="log-out" class="w-4 h-4"></i>
+              <i data-lucide="log-out" class="w-4 h-4 text-slate-400"></i>
+            </button>
+
+            <button id="btn-delete-account" class="w-full py-3.5 flex items-center justify-between text-left text-rose-500">
+              <span>注销并删除账号</span>
+              <i data-lucide="x" class="w-4 h-4"></i>
             </button>
           </div>
         </div>
@@ -1789,7 +1807,7 @@
 
       document.getElementById('btn-edit-profile').addEventListener('click', () => {
         openSheet(`
-          <div class="px-5 pt-4 pb-7 space-y-4">
+          <div class="px-5 pt-4 pb-7 space-y-4 overflow-y-auto">
             <div class="w-10 h-1 bg-slate-200 rounded-full mx-auto"></div>
             <h3 class="text-base font-bold text-slate-900">编辑个人资料</h3>
             <div class="space-y-2.5">
@@ -1798,8 +1816,23 @@
                 <input id="ep-name" type="text" value="${esc(u.name)}" maxlength="30" placeholder="你的姓名" class="w-full text-sm px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:outline-none" />
               </div>
               <div class="space-y-1">
+                <label class="text-xs font-medium text-slate-500">工号（修改后下次请用新工号登录）</label>
+                <input id="ep-user" type="text" value="${esc(u.username)}" maxlength="32" placeholder="工号" class="w-full text-sm px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:outline-none" />
+              </div>
+              <div class="space-y-1">
+                <label class="text-xs font-medium text-slate-500">固定班次</label>
+                <select id="ep-shift" class="w-full text-sm px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:outline-none">
+                  <option value="A" ${u.shift === 'A' ? 'selected' : ''}>A 班（白班 08:00-20:00）</option>
+                  <option value="B" ${u.shift === 'B' ? 'selected' : ''}>B 班（夜班 20:00-次日08:00）</option>
+                </select>
+              </div>
+              <div class="space-y-1">
                 <label class="text-xs font-medium text-slate-500">职责说明</label>
                 <input id="ep-duty" type="text" value="${esc(u.duty)}" maxlength="60" placeholder="如：A 班值守 · 设备巡检" class="w-full text-sm px-3.5 py-2.5 rounded-xl bg-slate-50 border border-slate-200 focus:outline-none" />
+              </div>
+              <div class="space-y-1">
+                <label class="text-xs font-medium text-slate-500">所属组织${adminMode ? '（管理员修改后全组同步）' : '（仅管理员可修改）'}</label>
+                <input id="ep-org" type="text" value="${esc(state.team.name)}" maxlength="40" ${adminMode ? '' : 'disabled'} class="w-full text-sm px-3.5 py-2.5 rounded-xl border border-slate-200 focus:outline-none ${adminMode ? 'bg-slate-50 text-slate-900' : 'bg-slate-100 text-slate-400'}" />
               </div>
             </div>
             <button id="ep-save" class="cta-btn w-full text-sm font-semibold bg-slate-900 text-white py-3 rounded-full">保存资料</button>
@@ -1807,13 +1840,31 @@
         `);
         document.getElementById('ep-save').addEventListener('click', async (ev) => {
           const name = document.getElementById('ep-name').value.trim();
+          const username = document.getElementById('ep-user').value.trim();
+          const shift = document.getElementById('ep-shift').value;
           const duty = document.getElementById('ep-duty').value.trim();
+          const org = document.getElementById('ep-org').value.trim();
           if (!name) { toast('姓名不能为空'); return; }
+          if (!/^[A-Za-z0-9_.-]{2,32}$/.test(username)) { toast('工号仅支持字母、数字、下划线，2-32 位'); return; }
+          if (adminMode && !org) { toast('所属组织名不能为空'); return; }
           ev.currentTarget.disabled = true;
-          const ok = await run(async () => { await api.updateMyProfile(u.rowId, { name, duty }); return true; }, '个人资料已更新');
+          const ok = await run(async () => {
+            if (username !== u.username) {
+              await api.updateUsername(username);
+              try { localStorage.setItem(LAST_USER_KEY, username); } catch (e) {}
+            }
+            await api.updateMyProfile(u.rowId, { name, duty, shift });
+            if (adminMode && org !== state.team.name) {
+              await api.updateTeamName(state.team.id, org);
+            }
+            return true;
+          }, '个人资料已更新');
           if (!ok) { ev.currentTarget.disabled = false; return; }
           u.name = name;
+          u.username = username;
+          u.shift = shift;
           u.duty = duty;
+          if (adminMode && org) state.team.name = org;
           writeWsCache();
           closeSheet();
           render();
@@ -1865,6 +1916,18 @@
       }
 
       document.getElementById('btn-logout').addEventListener('click', () => run(() => api.signOut()));
+
+      document.getElementById('btn-delete-account').addEventListener('click', async () => {
+        if (!window.confirm('确定要注销并删除当前账号吗？\n\n• 已确认的历史交接记录仍会保留以供查证\n• 原工号会被释放，以后如需使用可重新注册')) return;
+        const ok = await run(async () => {
+          await api.deleteMyAccount();
+          return true;
+        }, '账号已注销');
+        if (!ok) return;
+        clearWsCache();
+        try { localStorage.removeItem(LAST_USER_KEY); } catch (e) {}
+        await api.signOut();
+      });
     }
 
     // =========================================================================
