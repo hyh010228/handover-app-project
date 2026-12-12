@@ -1,5 +1,5 @@
 // 轻量 Service Worker：本地缓存 App Shell，实现再次打开秒进；后台静默更新
-const CACHE = 'handover-shell-v6';
+const CACHE = 'handover-shell-v7';
 const ASSETS = [
   './',
   './index.html',
@@ -7,7 +7,9 @@ const ASSETS = [
   './config.js',
   './supabase-adapter.js',
   './vendor/supabase.min.js',
-  './manifest.json'
+  './manifest.json',
+  './icons/apple-touch-icon.png',
+  './icons/icon-192.png'
 ];
 
 self.addEventListener('install', (e) => {
@@ -27,6 +29,17 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(req.url);
   // 只缓存同源静态资源，Supabase API / 图片请求直接走网络
   if (url.origin !== self.location.origin) return;
+
+  // 页面本身走网络优先：保证发布后立即拿到最新 HTML（离线时回退缓存）
+  if (req.mode === 'navigate') {
+    e.respondWith(
+      fetch(req).then((res) => {
+        if (res && res.ok) caches.open(CACHE).then((c) => c.put('./index.html', res.clone()));
+        return res;
+      }).catch(() => caches.match('./index.html'))
+    );
+    return;
+  }
 
   e.respondWith(
     caches.open(CACHE).then(async (cache) => {
