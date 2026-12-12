@@ -1,5 +1,5 @@
 // 轻量 Service Worker：本地缓存 App Shell，实现再次打开秒进；后台静默更新
-const CACHE = 'handover-shell-v5';
+const CACHE = 'handover-shell-v6';
 const ASSETS = [
   './',
   './index.html',
